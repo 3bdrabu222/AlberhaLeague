@@ -4,49 +4,49 @@
       "id": 6,
       "name": "Abdurabu Saleh",
       "teamName": "The Red Team",
-      "totalPoints": 760
-    },
-    {
-      "id": 4,
-      "name": "Ahmed Salah",
-      "teamName": "The dark passenger",
-      "totalPoints": 709
+      "totalPoints": 819
     },
     {
       "id": 5,
       "name": "Ayman Mohammed",
       "teamName": "AA12",
-      "totalPoints": 708
+      "totalPoints": 754
+    },
+    {
+      "id": 4,
+      "name": "Ahmed Salah",
+      "teamName": "The dark passenger",
+      "totalPoints": 747
     },
     {
       "id": 1,
       "name": "Ahmed Mohammed",
       "teamName": "سنقر لا تسرق",
-      "totalPoints": 664
-    },
-    {
-      "id": 3,
-      "name": "Saad Saleh",
-      "teamName": "1st of His Name",
-      "totalPoints": 661
+      "totalPoints": 730
     },
     {
       "id": 7,
       "name": "Ahmed Mosab",
       "teamName": "LeoAhmed",
-      "totalPoints": 655
+      "totalPoints": 712
+    },
+    {
+      "id": 3,
+      "name": "Saad Saleh",
+      "teamName": "1st of His Name",
+      "totalPoints": 702
     },
     {
       "id": 2,
       "name": "Osama Mohammed",
       "teamName": "SecretDoor",
-      "totalPoints": 645
+      "totalPoints": 699
     },
     {
       "id": 8,
       "name": "Hakim Ebrahim",
       "teamName": "IBB CITY",
-      "totalPoints": 599
+      "totalPoints": 641
     }
   ]
 }
