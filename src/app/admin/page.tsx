@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { getPlayers, getTotalWeeks, getWeekData } from '@/utils/dataUtils';
@@ -87,6 +88,8 @@ function Panel() {
       const rows = data.rows as { playerId: number; points: number; negatives: number; property: string }[];
       setForm(Object.fromEntries(players.map((p) => {
         const r = rows.find((x) => x.playerId === p.id);
+        // No official team number: keep whatever was typed by hand.
+        if (!r && !data.linked.includes(p.id)) return [p.id, form[p.id]];
         return [p.id, { points: r ? String(r.points) : '', chip: r?.property ?? 'None', cost: String(Math.abs(r?.negatives ?? 0)) }];
       })));
       setNote(data.status === 'final'
@@ -135,6 +138,7 @@ function Panel() {
   return (
     <div className="space-y-6">
       <div>
+        <Link href="/admin/season" className="btn-quiet float-end">{tx('إعدادات الدوري وموسم جديد', 'League settings and new season')}</Link>
         <h1 className="title-page">{tx('لوحة الإدارة', 'Admin')}</h1>
         <p className="text-mute mt-1">{tx('اجلب الجولة، راجعها، احفظها. التشكيلات تُضاف تلقائياً مع الحفظ.', 'Fetch the gameweek, check it, save it. Lineups are added when you save.')}</p>
       </div>

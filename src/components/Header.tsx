@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { league } from '@/utils/league';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
@@ -19,6 +20,10 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, tx } = useLanguage();
 
+  const words = league.name.split(' ');
+  const lastWord = words.length > 1 ? words[words.length - 1] : league.name;
+  const firstWords = words.slice(0, -1).join(' ');
+
   const nav = [
     { path: '/', name: tx('السباق', 'Race'), icon: ICONS.home },
     { path: '/rankings', name: tx('الترتيب', 'Table'), icon: ICONS.table },
@@ -32,8 +37,8 @@ export default function Header() {
     <>
       <header className="sticky top-0 z-40 bg-ground/95 backdrop-blur border-b border-line">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="font-display text-2xl whitespace-nowrap">
-            The Final <span className="text-lime">Race</span>
+          <Link href="/" className="font-display text-2xl truncate min-w-0">
+            {firstWords} <span className="text-lime">{lastWord}</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">

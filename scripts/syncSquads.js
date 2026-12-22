@@ -104,10 +104,10 @@ async function fetchWeek(week, root = process.cwd()) {
       property: CHIP[data.active_chip] || 'None',
     };
   }));
-  return { status: event.finished && event.data_checked ? 'final' : 'live', rows: rows.filter(Boolean) };
+  return { status: event.finished && event.data_checked ? 'final' : 'live', linked: Object.keys(entries).map(Number), rows: rows.filter(Boolean) };
 }
 
-module.exports = { syncSquads, fetchWeek };
+module.exports = { get, syncSquads, fetchWeek };
 
 if (require.main === module) {
   syncSquads()

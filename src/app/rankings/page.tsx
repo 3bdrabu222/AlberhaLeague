@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Move } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import PastSeasons from '@/components/PastSeasons';
 import PositionChart from '@/components/PositionChart';
 import { WEEKS, managers, movement } from '@/utils/league';
 
@@ -72,6 +73,8 @@ export default function Rankings() {
         <p className="text-sm text-mute mb-4">{tx('اختر لاعباً لترى مركزه بعد كل جولة.', 'Pick a manager to follow their position after each gameweek.')}</p>
         <PositionChart />
       </section>
+
+      <PastSeasons />
     </div>
   );
 }

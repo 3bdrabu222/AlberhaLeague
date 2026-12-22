@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Barlow_Condensed, IBM_Plex_Sans_Arabic, Lalezar } from 'next/font/google';
 import './globals.css';
+import league from '@/data/league.json';
+import SeasonGate from '@/components/SeasonGate';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -11,10 +13,10 @@ const display = Lalezar({ subsets: ['arabic', 'latin'], weight: '400', variable:
 const score = Barlow_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-score' });
 
 export const metadata: Metadata = {
-  title: 'The Final Race',
+  title: league.name,
   description: 'سباق الفانتزي بين الأصحاب: الترتيب والألقاب والمواجهات جولة بجولة',
   manifest: '/manifest.json',
-  appleWebApp: { capable: true, statusBarStyle: 'black', title: 'The Final Race' },
+  appleWebApp: { capable: true, statusBarStyle: 'black', title: league.name },
 };
 
 export const viewport: Viewport = {
@@ -35,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <LanguageProvider>
           <ThemeProvider>
             <Header />
-            <main className="flex-1 w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 max-w-6xl">{children}</main>
+            <main className="flex-1 w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 max-w-6xl"><SeasonGate>{children}</SeasonGate></main>
             <Footer />
           </ThemeProvider>
         </LanguageProvider>

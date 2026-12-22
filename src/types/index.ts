@@ -1,6 +1,7 @@
 export interface Player {
   id: number;
   name: string;
+  nameAr?: string;
   teamName?: string;
   totalPoints: number;
 }

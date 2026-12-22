@@ -1,5 +1,7 @@
 import playersData from '@/data/players.json';
 import weeksData from '@/data/weeks.json';
+import leagueData from '@/data/league.json';
+import seasonsData from '@/data/seasons.json';
 import { Player, WeeklyScore } from '@/types';
 
 /*
@@ -8,9 +10,20 @@ import { Player, WeeklyScore } from '@/types';
  */
 
 export const SEASON_WEEKS = 38;
-export const CHIP_DEADLINE = 19; // first-half chips expire after this gameweek
+export const league: { name: string; season: string; chipDeadline: number; fplLeague?: number | null } = leagueData;
+export const CHIP_DEADLINE = league.chipDeadline; // first-half chips expire after this gameweek
 export const CHIPS = ['Wildcard', 'Bench Boost', 'Free Hit', 'Triple Captain'] as const;
 export type Chip = (typeof CHIPS)[number];
+
+/** Finished seasons, oldest first. Full data sits in src/data/archive. */
+export interface PastSeason {
+  file: string;
+  name: string;
+  season: string;
+  weeks: number;
+  table: { id: number; name: string; nameAr?: string; teamName?: string; points: number }[];
+}
+export const pastSeasons = seasonsData as unknown as PastSeason[];
 
 export interface Entry {
   id: number;
@@ -64,13 +77,14 @@ export const losersOf = (week: number) => {
   return weeks[week - 1].filter((e) => e.net === low);
 };
 
-const cumulative = playersData.players.map((p) => {
+const roster = playersData.players as Player[];
+const cumulative = roster.map((p) => {
   let sum = 0;
   return weeks.map((w) => (sum += w.find((e) => e.id === p.id)?.net ?? 0));
 });
 
 /** All managers in current table order. */
-export const managers: Manager[] = playersData.players
+export const managers: Manager[] = roster
   .map((player, pi) => {
     const entries = weeks.map((w) => w.find((e) => e.id === player.id) || null);
     const played = entries.filter((e): e is Entry => !!e);
@@ -88,8 +102,8 @@ export const managers: Manager[] = playersData.players
       gap: Math.max(...cumulative.map((c) => c[WEEKS - 1] ?? 0)) - total,
       avg,
       sd: Math.sqrt(mean(nets.map((n) => (n - avg) ** 2))),
-      best: Math.max(...nets),
-      worst: Math.min(...nets),
+      best: nets.length ? Math.max(...nets) : 0,
+      worst: nets.length ? Math.min(...nets) : 0,
       wins: played.filter((e) => e.rank === 1).length,
       spoons: weeks.filter((_, w) => losersOf(w + 1).some((e) => e.id === player.id)).length,
       hits: played.reduce((s, e) => s + e.cost, 0),
@@ -199,5 +213,6 @@ export const countAr = (n: number, one: string, two: string, few: string, many: 
 };
 export const pointsAr = (n: number) => countAr(n, 'نقطة واحدة', 'نقطتين', 'نقاط', 'نقطة');
 export const weeksAr = (n: number) => countAr(n, 'جولة واحدة', 'جولتين', 'جولات', 'جولة');
+export const managersAr = (n: number) => countAr(n, 'لاعب واحد', 'لاعبين اثنين', 'لاعبين', 'لاعباً');
 export const pointsEn = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
 export const weeksEn = (n: number) => `${n} ${n === 1 ? 'gameweek' : 'gameweeks'}`;
