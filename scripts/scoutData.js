@@ -1,6 +1,4 @@
 /* Gathers everything the private scout page shows, straight from the official FPL site. */
-const fs = require('fs');
-const path = require('path');
 const { get } = require('./syncSquads');
 const { buildModel } = require('./scoutModel');
 const { backtest } = require('./scoutTest');
@@ -88,10 +86,8 @@ async function loadSquad(entry, lastEvent, price, chipDeadline) {
   };
 }
 
-async function scoutData(root = process.cwd()) {
-  const json = (name) => JSON.parse(fs.readFileSync(path.join(root, `src/data/${name}.json`), 'utf8'));
-  const entries = json('fplTeams');
-  const { chipDeadline } = json('league');
+/** entries: { managerId: FPL team number }; chipDeadline: last gameweek for first-half chips. */
+async function scoutData(entries, chipDeadline) {
   const [boot, fixtures] = await Promise.all([get('bootstrap-static/'), get('fixtures/')]);
   if (!boot || !fixtures) throw new Error('FPL data is unavailable');
 

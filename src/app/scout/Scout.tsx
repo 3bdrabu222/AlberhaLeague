@@ -12,7 +12,7 @@ const HORIZONS = [1, 3, 5];
 const f1 = (v: number) => v.toFixed(1);
 const money = (v: number) => `£${(v / 10).toFixed(1)}m`;
 
-export default function Scout() {
+export default function Scout({ local }: { local: boolean }) {
   const { tx, translatePlayerName } = useLanguage();
   const [data, setData] = useState<ScoutData | null>(null);
   const [problem, setProblem] = useState('');
@@ -27,6 +27,8 @@ export default function Scout() {
     setProblem('');
     try {
       const res = await fetch(`/api/scout${fresh ? '?fresh' : ''}`);
+      // The pass ran out or the password changed: show the login again.
+      if (res.status === 404) return window.location.reload();
       const result = await res.json();
       if (!res.ok) throw new Error();
       if (result.state === 'ready') setData(result);
@@ -40,6 +42,7 @@ export default function Scout() {
 
   useEffect(() => {
     setMe(Number(localStorage.getItem('scout-me')) || null);
+    localStorage.setItem('scout-link', '1'); // shows the footer link on this device only
     load();
   }, [load]);
 
@@ -59,11 +62,20 @@ export default function Scout() {
     localStorage.setItem('scout-me', String(id));
   };
 
+  const leave = async () => {
+    const res = await fetch('/api/scout/login', { method: 'DELETE' }).catch(() => null);
+    if (!res?.ok) return setProblem('offline');
+    localStorage.removeItem('scout-link');
+    window.location.href = '/';
+  };
+
   const title = (
     <div>
-      <Link href="/admin" className="btn-quiet float-end">{tx('الأدمن', 'Admin')}</Link>
+      {local
+        ? <Link href="/admin" className="btn-quiet float-end">{tx('الأدمن', 'Admin')}</Link>
+        : <button onClick={leave} className="btn-quiet float-end">{tx('خروج', 'Sign out')}</button>}
       <h1 className="title-page">{tx('مستشاري', 'My scout')}</h1>
-      <p className="text-mute mt-1">{tx('خاصة بك وتعمل على جهازك فقط.', 'Private to you, on this computer only.')}</p>
+      <p className="text-mute mt-1">{tx('خاصة بك ولا يراها أصحابك.', 'Private to you.')}</p>
     </div>
   );
 

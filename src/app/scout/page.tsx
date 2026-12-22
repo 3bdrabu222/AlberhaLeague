@@ -1,14 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { isLocal } from '@/utils/localOnly';
+import { canScout, isConfigured, isLocal } from '@/utils/scoutAccess';
+import Login from './Login';
 import Scout from './Scout';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return (await isLocal()) ? { title: 'مستشاري' } : {};
+  const robots = { index: false, follow: false };
+  return (await canScout()) ? { title: 'مستشاري', robots } : { robots };
 }
 
-/** Private page: friends get an ordinary 404. */
+/** Private page: this computer, or a device that entered the password. */
 export default async function ScoutPage() {
-  if (!(await isLocal())) notFound();
-  return <Scout />;
+  if (await canScout()) return <Scout local={await isLocal()} />;
+  if (!isConfigured()) notFound();
+  return <Login />;
 }
