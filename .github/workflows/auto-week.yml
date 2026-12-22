@@ -1,0 +1,43 @@
+name: Update gameweek
+
+# Checks the official site every three hours and saves a gameweek once it is final.
+# To run it now: Actions > Update gameweek > Run workflow
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-week
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch final gameweeks
+        id: week
+        run: node scripts/autoWeek.js
+
+      - name: Save and publish
+        if: steps.week.outputs.message != ''
+        env:
+          MESSAGE: ${{ steps.week.outputs.message }}
+        run: |
+          git add src/data
+          if git diff --cached --quiet; then exit 0; fi
+          # Same author as your own commits, so Vercel publishes it like any other push.
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          git commit -m "$MESSAGE (auto)"
+          # If you pushed something in the meantime, this fails safely and the next run retries.
+          git push
