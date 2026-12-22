@@ -57,6 +57,10 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <Link href="/live" aria-current={pathname === '/live' ? 'page' : undefined} className={`btn !px-3 ${pathname === '/live' ? 'bg-lime text-on-lime' : 'bg-raise text-ink hover:bg-line'}`}>
+              <span className="w-2 h-2 rounded-full bg-down" aria-hidden />
+              {tx('مباشر', 'Live')}
+            </Link>
             <button onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')} className="btn-quiet !px-3">
               {language === 'ar' ? 'EN' : 'عربي'}
             </button>

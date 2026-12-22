@@ -1,7 +1,7 @@
 {
   "name": "The Final Race",
   "short_name": "The Final Race",
-  "description": "The Final Race - Fantasy Premier League Edition",
+  "description": "The Final Race",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#06120C",
@@ -21,7 +21,10 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["sports", "entertainment"],
+  "categories": [
+    "sports",
+    "entertainment"
+  ],
   "screenshots": [],
   "shortcuts": [
     {

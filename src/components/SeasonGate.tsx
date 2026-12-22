@@ -11,7 +11,7 @@ import { WEEKS, league, managers } from '@/utils/league';
 export default function SeasonGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { tx, translatePlayerName } = useLanguage();
-  if (WEEKS > 0 || pathname.startsWith('/admin')) return <>{children}</>;
+  if (WEEKS > 0 || pathname.startsWith('/admin') || pathname === '/scout' || pathname === '/live') return <>{children}</>;
 
   return (
     <div className="space-y-6">

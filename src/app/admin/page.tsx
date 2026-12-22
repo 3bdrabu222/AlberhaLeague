@@ -139,6 +139,7 @@ function Panel() {
     <div className="space-y-6">
       <div>
         <Link href="/admin/season" className="btn-quiet float-end">{tx('إعدادات الدوري وموسم جديد', 'League settings and new season')}</Link>
+        <Link href="/scout" className="btn-quiet float-end me-2">{tx('مستشاري', 'My scout')}</Link>
         <h1 className="title-page">{tx('لوحة الإدارة', 'Admin')}</h1>
         <p className="text-mute mt-1">{tx('اجلب الجولة، راجعها، احفظها. التشكيلات تُضاف تلقائياً مع الحفظ.', 'Fetch the gameweek, check it, save it. Lineups are added when you save.')}</p>
       </div>

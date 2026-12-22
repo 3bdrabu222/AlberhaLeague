@@ -14,6 +14,7 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-3 sm:px-6 py-6 flex flex-wrap justify-between gap-2 text-sm text-mute">
         <span>{league.name}{tx('،', ',')} {tx(`موسم ${league.season}`, `Season ${league.season}`)}</span>
         {local && <Link href="/admin" className="font-semibold text-lime">{tx('لوحة الإدارة', 'Admin')}</Link>}
+        {local && <Link href="/scout" className="font-semibold text-lime">{tx('مستشاري', 'My scout')}</Link>}
         <span>
           {tx(
             `${managersAr(managers.length)}، الجولة ${WEEKS} من ${SEASON_WEEKS}`,

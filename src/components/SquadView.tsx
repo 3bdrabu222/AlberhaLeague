@@ -51,7 +51,7 @@ const KEEPER: Kit = { body: '#F58A3C', sleeve: '#F58A3C', trim: '#2B1608' };
 const UNKNOWN: Kit = { body: '#9AA5A0', sleeve: '#9AA5A0', trim: '#FFFFFF' };
 
 /** Club-coloured shirt; keepers get their own long-sleeved kit. */
-function Shirt({ club, keeper }: { club: string; keeper: boolean }) {
+export function Shirt({ club, keeper }: { club: string; keeper: boolean }) {
   const id = useId().replace(/:/g, '');
   const kit = keeper ? KEEPER : KIT[club] ?? UNKNOWN;
   const cuff = keeper ? 84 : 47;
@@ -86,7 +86,10 @@ function Shirt({ club, keeper }: { club: string; keeper: boolean }) {
   );
 }
 
-function PlayerCard({ p }: { p: Pick }) {
+/** `phase` is only known on the live page. */
+type CardPick = Pick & { phase?: 'done' | 'playing' | 'waiting' };
+
+function PlayerCard({ p }: { p: CardPick }) {
   const { tx } = useLanguage();
   const benched = p.mult === 0;
   const badge = 'absolute top-1 w-4 h-4 sm:w-6 sm:h-6 rounded-full flex items-center justify-center font-score font-bold text-xs sm:text-base leading-none shadow';
@@ -104,15 +107,15 @@ function PlayerCard({ p }: { p: Pick }) {
         <span className={`${badge} right-1 bg-[#5EE28A] text-[#0A1C0C]`} title={tx('دخل بديلاً تلقائياً', 'Automatic substitute')}>⇄</span>
       )}
       <div className="relative bg-white text-[#0A2015] text-center text-[10px] sm:text-sm font-semibold leading-4 sm:leading-6 px-0.5 truncate">{p.name}</div>
-      <div className={`relative bg-[#0A2015] text-center font-score font-bold text-sm sm:text-lg leading-5 sm:leading-6 ${benched ? 'text-white/70' : 'text-[#C8FF3D]'}`}>
-        {p.points * Math.max(1, p.mult)}
+      <div className={`relative bg-[#0A2015] text-center font-score font-bold text-sm sm:text-lg leading-5 sm:leading-6 ${p.phase === 'playing' ? 'underline decoration-2 underline-offset-2 decoration-[#FF7A6B]' : ''} ${benched ? 'text-white/70' : 'text-[#C8FF3D]'}`}>
+        {p.phase === 'waiting' ? '–' : p.points * Math.max(1, p.mult)}
       </div>
     </div>
   );
 }
 
 /** Pitch in perspective, seen from behind the halfway line. */
-function Pitch() {
+export function Pitch() {
   const id = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 0 800 700" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" aria-hidden>
@@ -139,6 +142,38 @@ function Pitch() {
   );
 }
 
+/** Starters and bench on the pitch; left-to-right in both languages, matching the official game. */
+export function PitchView({ starters, bench }: { starters: CardPick[]; bench: CardPick[] }) {
+  const { tx } = useLanguage();
+  const lines = [1, 2, 3, 4].map((pos) => starters.filter((p) => p.pos === pos));
+  const place = ['', tx('حارس', 'GKP'), tx('دفاع', 'DEF'), tx('وسط', 'MID'), tx('هجوم', 'FWD')];
+  return (
+    <div dir="ltr" className="relative isolate rounded-xl overflow-hidden bg-[#0A2015]">
+      <Pitch />
+      <div className="relative pt-9 sm:pt-7 space-y-3 sm:space-y-4">
+        {lines.map((line, i) => (
+          <div key={i} className={`flex justify-evenly ${i === 0 ? '' : i === 1 ? 'px-[5%]' : 'px-[1%]'}`}>
+            {line.map((p) => <div key={p.id} className="w-[18.5%] max-w-[7rem]"><PlayerCard p={p} /></div>)}
+          </div>
+        ))}
+        <div className="mx-auto w-[96%] sm:w-[86%] rounded-t-xl bg-[#DDF3E2]/25 backdrop-blur-sm border border-b-0 border-white/30 px-2 pt-2 pb-3">
+          <div className="flex justify-evenly">
+            {bench.map((p, i) => (
+              <div key={p.id} className="w-[21%] max-w-[7rem]">
+                <div dir="auto" className="text-center text-xs sm:text-sm font-semibold text-white mb-1">{i > 0 && `${i}. `}{place[p.pos]}</div>
+                <PlayerCard p={p} />
+              </div>
+            ))}
+          </div>
+          <p dir="auto" className="text-center text-white font-semibold text-sm mt-2">
+            {tx('الدكة', 'Bench')} <span className="num text-base">{bench.reduce((s, p) => s + p.points, 0)}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** One manager's lineup for a gameweek, laid out like the official game. */
 export default function SquadView({ managerId, week }: { managerId: number; week: number }) {
   const { tx } = useLanguage();
@@ -153,8 +188,6 @@ export default function SquadView({ managerId, week }: { managerId: number; week
   }
 
   const entry = getManager(managerId)?.entries[week - 1];
-  const lines = [1, 2, 3, 4].map((pos) => squad.starters.filter((p) => p.pos === pos));
-  const place = ['', tx('حارس', 'GKP'), tx('دفاع', 'DEF'), tx('وسط', 'MID'), tx('هجوم', 'FWD')];
   const stat = (label: string, value: React.ReactNode) => (
     <div className="text-center">
       <div className="num text-2xl sm:text-4xl leading-none">{value}</div>
@@ -186,30 +219,7 @@ export default function SquadView({ managerId, week }: { managerId: number; week
         </div>
       )}
 
-      {/* Left-to-right in both languages, matching the official game */}
-      <div dir="ltr" className="relative isolate rounded-xl overflow-hidden bg-[#0A2015]">
-        <Pitch />
-        <div className="relative pt-9 sm:pt-7 space-y-3 sm:space-y-4">
-          {lines.map((line, i) => (
-            <div key={i} className={`flex justify-evenly ${i === 0 ? '' : i === 1 ? 'px-[5%]' : 'px-[1%]'}`}>
-              {line.map((p) => <div key={p.id} className="w-[18.5%] max-w-[7rem]"><PlayerCard p={p} /></div>)}
-            </div>
-          ))}
-          <div className="mx-auto w-[96%] sm:w-[86%] rounded-t-xl bg-[#DDF3E2]/25 backdrop-blur-sm border border-b-0 border-white/30 px-2 pt-2 pb-3">
-            <div className="flex justify-evenly">
-              {squad.bench.map((p, i) => (
-                <div key={p.id} className="w-[21%] max-w-[7rem]">
-                  <div dir="auto" className="text-center text-xs sm:text-sm font-semibold text-white mb-1">{i > 0 && `${i}. `}{place[p.pos]}</div>
-                  <PlayerCard p={p} />
-                </div>
-              ))}
-            </div>
-            <p dir="auto" className="text-center text-white font-semibold text-sm mt-2">
-              {tx('الدكة', 'Bench')} <span className="num text-base">{squad.bench.reduce((s, p) => s + p.points, 0)}</span>
-            </p>
-          </div>
-        </div>
-      </div>
+      <PitchView starters={squad.starters} bench={squad.bench} />
 
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-mute">
         <span>{tx('قيمة الفريق', 'Team value')} <span className="num text-base text-ink">£{squad.value.toFixed(1)}m</span></span>

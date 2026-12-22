@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "sync": "node scripts/syncSquads.js",
+    "live-test": "node scripts/liveTest.js",
+    "scout-test": "node scripts/scoutTest.js",
     "add-week": "node scripts/addGameweek.js",
     "update-week": "node scripts/updateGameweek.js",
     "import-excel": "node scripts/processExcelDataWithProperties.js"
