@@ -4,8 +4,8 @@
   "description": "The Final Race - Fantasy Premier League Edition",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0F1419",
-  "theme_color": "#9333EA",
+  "background_color": "#06120C",
+  "theme_color": "#06120C",
   "orientation": "portrait-primary",
   "icons": [
     {

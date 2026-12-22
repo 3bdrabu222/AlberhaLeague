@@ -1,460 +1,250 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import PlayerAvatar from '@/components/PlayerAvatar';
 import { getPlayers, getTotalWeeks, getWeekData } from '@/utils/dataUtils';
+import { CHIPS, SEASON_WEEKS } from '@/utils/league';
+
+interface Row { points: string; chip: string; cost: string }
+type Form = Record<number, Row>;
+type Note = { tone: 'ok' | 'warn' | 'bad'; text: string } | null;
+
+const SAVED = 'admin-saved-week';
+const players = getPlayers();
+
+/** Saved numbers of a gameweek as form text. Blank points mean the manager did not play. */
+const load = (week: number): Form => {
+  const saved = getWeekData(week);
+  return Object.fromEntries(players.map((p) => {
+    const e = saved.find((w) => w.playerId === p.id);
+    return [p.id, { points: e ? String(e.points) : '', chip: e?.property || 'None', cost: String(Math.abs(e?.negatives || 0)) }];
+  }));
+};
 
 export default function AdminPage() {
-  // Check if running in production
-  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+  const { tx } = useLanguage();
+  const [local, setLocal] = useState<boolean | null>(null);
+  useEffect(() => setLocal(['localhost', '127.0.0.1'].includes(window.location.hostname)), []);
+
+  if (local === null) return null;
+  if (!local) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-dark-bg">
-        <div className="card max-w-2xl text-center">
-          <div className="text-6xl mb-4">⚠️</div>
-          <h1 className="text-3xl font-bold mb-4 text-gray-900 dark:text-white">
-            Admin Panel Unavailable in Production
-          </h1>
-          <p className="text-lg text-gray-600 dark:text-gray-400 mb-6">
-            Due to Vercel's read-only file system, the admin panel only works in local development mode.
-          </p>
-          <div className="bg-blue-50 dark:bg-blue-900/20 border-2 border-blue-200 dark:border-blue-800 rounded-lg p-6 mb-6">
-            <h2 className="font-bold text-lg mb-3 text-blue-900 dark:text-blue-100">
-              📝 How to Add/Update Gameweeks:
-            </h2>
-            <ol className="text-left space-y-2 text-gray-700 dark:text-gray-300">
-              <li>1. Run the project locally: <code className="bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded">npm run dev</code></li>
-              <li>2. Visit: <code className="bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded">http://localhost:3000/admin</code></li>
-              <li>3. Add/update your gameweek data</li>
-              <li>4. Commit and push changes: <code className="bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded">git push</code></li>
-              <li>5. Vercel will automatically redeploy with new data</li>
-            </ol>
-          </div>
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border-2 border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-            <p className="text-sm text-yellow-800 dark:text-yellow-200">
-              <strong>💡 Future Solution:</strong> Migrate to Vercel Postgres database for live admin updates.
-              <br />See <code>VERCEL_DATABASE_SETUP.md</code> for instructions.
-            </p>
-          </div>
-        </div>
+      <div className="card max-w-xl mx-auto text-center">
+        <h1 className="title">{tx('الإدارة تعمل على جهازك فقط', 'Admin only runs on your computer')}</h1>
+        <p className="text-mute mt-2">
+          {tx('شغّل المشروع على جهازك بالأمر npm run dev ثم افتح localhost:3000/admin.', 'Run the project with npm run dev, then open localhost:3000/admin.')}
+        </p>
       </div>
     );
   }
+  return <Panel />;
+}
 
-  const players = getPlayers();
-  const totalWeeks = getTotalWeeks();
-  const [activeTab, setActiveTab] = useState<'add' | 'update' | 'delete'>('add');
-  const [selectedWeek, setSelectedWeek] = useState(1);
-  const [points, setPoints] = useState<{ [key: number]: string }>({});
-  const [properties, setProperties] = useState<{ [key: number]: string }>({});
-  const [negatives, setNegatives] = useState<{ [key: number]: string }>({});
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+function Panel() {
+  const { language, tx, translatePlayerName, translateChipName } = useLanguage();
+  const lastWeek = getTotalWeeks();
+  const [week, setWeek] = useState(Math.min(lastWeek + 1, SEASON_WEEKS));
+  const [form, setForm] = useState<Form>(() => load(week));
+  const [busy, setBusy] = useState<'fetch' | 'save' | 'delete' | null>(null);
+  const [note, setNote] = useState<Note>(null);
+  const [savedWeek, setSavedWeek] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  // Initialize points for add mode
-  const initializePoints = () => {
-    const initialPoints: { [key: number]: string } = {};
-    const initialProps: { [key: number]: string } = {};
-    const initialNegs: { [key: number]: string } = {};
-    players.forEach(player => {
-      initialPoints[player.id] = '';
-      initialProps[player.id] = 'None';
-      initialNegs[player.id] = '0';
-    });
-    setPoints(initialPoints);
-    setProperties(initialProps);
-    setNegatives(initialNegs);
+  const isNew = week > lastWeek;
+  const before = load(week);
+  const command = `git add src/data; git commit -m "GameWeek ${savedWeek}"; git push`;
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(SAVED);
+    if (!saved) return;
+    setSavedWeek(saved);
+    sessionStorage.removeItem(SAVED);
+  }, []);
+
+  const open = (w: number) => {
+    setWeek(w);
+    setForm(load(w));
+    setNote(null);
+    setConfirming(false);
   };
 
-  // Load existing week data for update mode
-  const loadWeekData = (week: number) => {
-    const weekData = getWeekData(week);
-    const weekPoints: { [key: number]: string } = {};
-    const weekProps: { [key: number]: string } = {};
-    const weekNegs: { [key: number]: string } = {};
-    players.forEach(player => {
-      const playerWeek = weekData.find(w => w.playerId === player.id);
-      weekPoints[player.id] = playerWeek ? playerWeek.points.toString() : '0';
-      weekProps[player.id] = playerWeek?.property || 'None';
-      weekNegs[player.id] = playerWeek?.negatives?.toString() || '0';
-    });
-    setPoints(weekPoints);
-    setProperties(weekProps);
-    setNegatives(weekNegs);
-  };
+  const edit = (id: number, change: Partial<Row>) => setForm((f) => ({ ...f, [id]: { ...f[id], ...change } }));
 
-  const handleTabChange = (tab: 'add' | 'update' | 'delete') => {
-    setActiveTab(tab);
-    setMessage('');
-    setShowDeleteConfirm(false);
-    if (tab === 'add') {
-      initializePoints();
-    } else if (tab === 'update') {
-      loadWeekData(selectedWeek);
-    }
-  };
-
-  const handleWeekChange = (week: number) => {
-    setSelectedWeek(week);
-    loadWeekData(week);
-  };
-
-  const handlePointsChange = (playerId: number, value: string) => {
-    setPoints(prev => ({ ...prev, [playerId]: value }));
-  };
-
-  const handleDelete = async () => {
-    setLoading(true);
-    setMessage('');
-
+  const fetchOfficial = async () => {
+    setBusy('fetch');
+    setNote(null);
     try {
-      const response = await fetch('/api/gameweek', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'delete',
-          week: selectedWeek
-        })
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        setMessage(`✅ ${result.message}`);
-        setShowDeleteConfirm(false);
-        // Reload page after 2 seconds to show updated data
-        setTimeout(() => {
-          window.location.reload();
-        }, 2000);
-      } else {
-        setMessage(`❌ Error: ${result.error}`);
+      const res = await fetch(`/api/gameweek?week=${week}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      if (data.status === 'upcoming') {
+        const when = new Date(data.deadline).toLocaleString(language === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+        setNote({ tone: 'warn', text: tx(`الجولة ${week} لم تبدأ بعد. موعد إغلاقها: ${when}`, `Gameweek ${week} has not started. Deadline: ${when}`) });
+        return;
       }
+      const rows = data.rows as { playerId: number; points: number; negatives: number; property: string }[];
+      setForm(Object.fromEntries(players.map((p) => {
+        const r = rows.find((x) => x.playerId === p.id);
+        return [p.id, { points: r ? String(r.points) : '', chip: r?.property ?? 'None', cost: String(Math.abs(r?.negatives ?? 0)) }];
+      })));
+      setNote(data.status === 'final'
+        ? { tone: 'ok', text: tx('وصلت النقاط النهائية. راجعها ثم احفظ.', 'Final points are in. Check them, then save.') }
+        : { tone: 'warn', text: tx('وصلت النقاط، لكن الجولة لم تُعتمد رسمياً وقد تتغير. إن حفظت الآن فأعد الجلب والحفظ بعد اعتمادها.', 'Points are in, but the gameweek is not final and may change. If you save now, fetch and save again once it is.') });
     } catch (error) {
-      setMessage(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setNote({ tone: 'bad', text: tx('تعذّر الوصول إلى موقع الفانتزي. حاول بعد قليل أو أدخل النقاط يدوياً.', 'Could not reach the FPL site. Try again shortly or type the points in.') + (error instanceof Error ? ` (${error.message})` : '') });
     } finally {
-      setLoading(false);
+      setBusy(null);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage('');
-
+  const post = async (body: object, kind: 'save' | 'delete') => {
+    setBusy(kind);
+    setNote(null);
     try {
-      const gameweekData = players.map(player => ({
-        playerId: player.id,
-        playerName: player.name,
-        teamName: player.teamName,
-        points: parseInt(points[player.id]) || 0,
-        property: properties[player.id] || 'None',
-        negatives: parseInt(negatives[player.id]) || 0
+      const res = await fetch('/api/gameweek', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error);
+      if (kind === 'save') sessionStorage.setItem(SAVED, String(week));
+      window.location.reload();
+    } catch (error) {
+      setNote({ tone: 'bad', text: `${tx('لم يتم الحفظ', 'Nothing was saved')}: ${error instanceof Error ? error.message : ''}` });
+      setBusy(null);
+    }
+  };
+
+  const save = () => {
+    const data = players
+      .filter((p) => form[p.id].points.trim() !== '')
+      .map((p) => ({
+        playerId: p.id,
+        playerName: p.name,
+        teamName: p.teamName,
+        points: Number(form[p.id].points),
+        property: form[p.id].chip,
+        negatives: -Math.abs(Number(form[p.id].cost)) || 0,
       }));
-
-      const response = await fetch('/api/gameweek', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: activeTab,
-          week: activeTab === 'update' ? selectedWeek : totalWeeks + 1,
-          data: gameweekData
-        })
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        setMessage(`✅ ${result.message}`);
-        // Reset form
-        if (activeTab === 'add') {
-          initializePoints();
-        }
-        // Reload page after 2 seconds to show updated data
-        setTimeout(() => {
-          window.location.reload();
-        }, 2000);
-      } else {
-        setMessage(`❌ Error: ${result.error}`);
-      }
-    } catch (error) {
-      setMessage(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setLoading(false);
-    }
+    post({ action: isNew ? 'add' : 'update', week, data }, 'save');
   };
+
+  const missing = players.filter((p) => form[p.id].points.trim() === '');
+  const seasonOver = lastWeek >= SEASON_WEEKS;
+  const tones = { ok: 'border-up', warn: 'border-gold', bad: 'border-down' };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
-        <h1 className="text-4xl font-bold mb-2">⚙️ FPL Admin Panel</h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Manage gameweek data, chips, and transfer costs
-        </p>
+        <h1 className="title-page">{tx('لوحة الإدارة', 'Admin')}</h1>
+        <p className="text-mute mt-1">{tx('اجلب الجولة، راجعها، احفظها. التشكيلات تُضاف تلقائياً مع الحفظ.', 'Fetch the gameweek, check it, save it. Lineups are added when you save.')}</p>
       </div>
 
-      {/* Tabs */}
-      <div className="card">
-        <div className="flex gap-4 border-b border-gray-200 dark:border-gray-700 pb-4 flex-wrap">
-          <button
-            onClick={() => handleTabChange('add')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              activeTab === 'add'
-                ? 'bg-primary text-white shadow-lg'
-                : 'bg-gray-100 dark:bg-dark-hover text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-            }`}
-          >
-            ➕ Add New Gameweek
-          </button>
-          <button
-            onClick={() => handleTabChange('update')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              activeTab === 'update'
-                ? 'bg-primary text-white shadow-lg'
-                : 'bg-gray-100 dark:bg-dark-hover text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-            }`}
-          >
-            ✏️ Update Existing Gameweek
-          </button>
-          <button
-            onClick={() => handleTabChange('delete')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              activeTab === 'delete'
-                ? 'bg-red-500 text-white shadow-lg'
-                : 'bg-gray-100 dark:bg-dark-hover text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-            }`}
-          >
-            🗑️ Delete Gameweek
-          </button>
-        </div>
-
-        {/* Info Banner */}
-        <div className={`mt-4 p-4 rounded-lg border ${
-          activeTab === 'delete' 
-            ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
-            : 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800'
-        }`}>
-          <p className={`text-sm ${
-            activeTab === 'delete'
-              ? 'text-red-800 dark:text-red-200'
-              : 'text-blue-800 dark:text-blue-200'
-          }`}>
-            {activeTab === 'add' 
-              ? `📅 You are adding Gameweek ${totalWeeks + 1}` 
-              : activeTab === 'update'
-              ? `📝 You are updating Gameweek ${selectedWeek}`
-              : `⚠️ You are about to delete Gameweek ${selectedWeek} - This action cannot be undone!`}
-          </p>
-        </div>
-
-        {/* Week Selector for Update Mode */}
-        {activeTab === 'update' && (
-          <div className="mt-6">
-            <label className="block text-sm font-semibold mb-3">Select Gameweek to Update:</label>
-            <div className="grid grid-cols-4 md:grid-cols-7 lg:grid-cols-13 gap-2">
-              {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((week) => (
-                <button
-                  key={week}
-                  onClick={() => handleWeekChange(week)}
-                  className={`py-2 px-3 rounded-lg font-semibold transition-all text-sm ${
-                    selectedWeek === week
-                      ? 'bg-primary text-white shadow-lg'
-                      : 'bg-gray-100 dark:bg-dark-hover text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                  }`}
-                >
-                  W{week}
-                </button>
-              ))}
-            </div>
+      {savedWeek && (
+        <section className="card !border-lime" role="status">
+          <h2 className="title">{tx(`تم حفظ الجولة ${savedWeek}`, `Gameweek ${savedWeek} saved`)}</h2>
+          <p className="text-sm text-mute mb-3">{tx('ليراها أصحابك في الموقع المنشور، نفّذ هذا الأمر في الطرفية:', 'To publish it for your friends, run this in the terminal:')}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code dir="ltr" className="flex-1 min-w-0 rounded-lg bg-raise px-3 py-3 text-sm text-left break-words">{command}</code>
+            <button
+              className="btn-lime"
+              onClick={async () => { await navigator.clipboard.writeText(command); setCopied(true); }}
+            >
+              {copied ? tx('تم النسخ', 'Copied') : tx('انسخ الأمر', 'Copy')}
+            </button>
           </div>
+        </section>
+      )}
+
+      <div className="grid grid-cols-8 sm:grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-1.5" role="group" aria-label={tx('اختر الجولة', 'Choose gameweek')}>
+        {Array.from({ length: lastWeek }, (_, i) => i + 1).map((w) => (
+          <button key={w} onClick={() => open(w)} disabled={!!busy} aria-pressed={week === w} className={`h-11 rounded-lg font-score font-bold text-xl ${week === w ? 'bg-lime text-on-lime' : 'bg-panel border border-line text-mute hover:text-ink'}`}>{w}</button>
+        ))}
+        {!seasonOver && (
+          <button onClick={() => open(lastWeek + 1)} disabled={!!busy} aria-pressed={isNew} className={`h-11 rounded-lg font-score font-bold text-xl border-2 border-dashed border-lime ${isNew ? 'bg-lime text-on-lime' : 'text-lime'}`} aria-label={tx(`أضف الجولة ${lastWeek + 1}`, `Add gameweek ${lastWeek + 1}`)}>
+            <span dir="ltr">+{lastWeek + 1}</span>
+          </button>
         )}
+      </div>
 
-        {/* Week Selector for Delete Mode */}
-        {activeTab === 'delete' && (
-          <div className="mt-6">
-            <label className="block text-sm font-semibold mb-3">Select Gameweek to Delete:</label>
-            <div className="grid grid-cols-4 md:grid-cols-7 lg:grid-cols-13 gap-2">
-              {Array.from({ length: totalWeeks }, (_, i) => i + 1).map((week) => (
-                <button
-                  key={week}
-                  onClick={() => setSelectedWeek(week)}
-                  className={`py-2 px-3 rounded-lg font-semibold transition-all text-sm ${
-                    selectedWeek === week
-                      ? 'bg-red-500 text-white shadow-lg'
-                      : 'bg-gray-100 dark:bg-dark-hover text-gray-700 dark:text-gray-300 hover:bg-red-100 dark:hover:bg-red-900/20'
-                  }`}
-                >
-                  W{week}
-                </button>
-              ))}
-            </div>
+      <section className="card">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="title">{isNew ? tx(`إضافة الجولة ${week}`, `Add gameweek ${week}`) : tx(`تعديل الجولة ${week}`, `Edit gameweek ${week}`)}</h2>
+          <button onClick={fetchOfficial} disabled={!!busy} className="btn-lime disabled:opacity-50">
+            {busy === 'fetch' ? tx('جارٍ الجلب...', 'Fetching...') : tx('اجلب من الموقع الرسمي', 'Fetch from the FPL site')}
+          </button>
+        </div>
 
-            {/* Delete Confirmation Section */}
-            <div className="mt-6 p-6 bg-red-50 dark:bg-red-900/10 border-2 border-red-300 dark:border-red-800 rounded-lg">
-              <h3 className="text-lg font-bold text-red-800 dark:text-red-200 mb-4">
-                ⚠️ Delete Gameweek {selectedWeek}?
-              </h3>
-              <div className="space-y-3 mb-6">
-                <p className="text-sm text-red-700 dark:text-red-300">
-                  <strong>Warning:</strong> This will permanently delete Gameweek {selectedWeek} and:
-                </p>
-                <ul className="list-disc list-inside text-sm text-red-700 dark:text-red-300 space-y-1 ml-4">
-                  <li>Remove all points from this gameweek</li>
-                  <li>Subtract these points from player totals</li>
-                  <li>Update all rankings</li>
-                  <li>This action <strong>CANNOT</strong> be undone</li>
-                </ul>
-              </div>
+        {note && <p role="status" className={`rounded-lg border-2 bg-raise p-3 mb-4 text-sm font-semibold ${tones[note.tone]}`}>{note.text}</p>}
 
-              {!showDeleteConfirm ? (
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-all"
-                >
-                  ⚠️ I Understand, Proceed to Delete
-                </button>
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-center font-bold text-red-800 dark:text-red-200">
-                    Are you absolutely sure?
-                  </p>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={handleDelete}
-                      disabled={loading}
-                      className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {loading ? '⏳ Deleting...' : '🗑️ Yes, Delete Gameweek ' + selectedWeek}
-                    </button>
-                    <button
-                      onClick={() => setShowDeleteConfirm(false)}
-                      className="flex-1 bg-gray-300 dark:bg-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600 text-gray-800 dark:text-white font-bold py-3 px-6 rounded-lg transition-all"
-                    >
-                      ❌ Cancel
-                    </button>
+        <ul>
+          {players.map((p) => {
+            const r = form[p.id];
+            const was = before[p.id];
+            const changed = !isNew && (r.points !== was.points || r.chip !== was.chip || Number(r.cost) !== Number(was.cost));
+            const name = translatePlayerName(p.name);
+            return (
+              <li key={p.id} className="grid grid-cols-[1fr_4.5rem_4.5rem] sm:grid-cols-[1fr_6rem_10rem_6rem] items-end gap-x-2 gap-y-2 py-3 border-b border-line">
+                <div className="col-span-3 sm:col-span-1 flex items-center gap-3 self-center">
+                  <PlayerAvatar player={p} />
+                  <div>
+                    <div className="font-bold">{name}</div>
+                    {changed && (
+                      <div className="text-xs text-gold">
+                        {tx('المحفوظ', 'Saved')}: <span className="num text-sm">{was.points || '–'}</span>
+                        {was.chip !== r.chip && ` ${translateChipName(was.chip)}`}
+                        {Number(was.cost) !== Number(r.cost) && <> <span className="num text-sm">-{was.cost}</span></>}
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Form - Only show for add/update modes */}
-        {activeTab !== 'delete' && (
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {players.map((player) => (
-              <div key={player.id} className="p-4 bg-gray-50 dark:bg-dark-hover rounded-lg">
-                <label className="block mb-2">
-                  <span className="font-semibold text-gray-900 dark:text-white">
-                    {player.name}
-                  </span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400 ml-2">
-                    ({player.teamName})
-                  </span>
-                  {activeTab === 'add' && (
-                    <span className="text-xs text-gray-500 dark:text-gray-400 block mt-1">
-                      Current Total: {player.totalPoints} pts
-                    </span>
-                  )}
+                <label className="text-xs text-mute sm:order-none order-2">
+                  {tx('النقاط', 'Points')}
+                  <input type="number" inputMode="numeric" value={r.points} onChange={(e) => edit(p.id, { points: e.target.value })} aria-label={`${tx('نقاط', 'Points,')} ${name}`} className={`input-field num text-center text-xl mt-1 ${changed ? '!border-gold' : ''}`} />
                 </label>
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Points</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="200"
-                      value={points[player.id] || ''}
-                      onChange={(e) => handlePointsChange(player.id, e.target.value)}
-                      placeholder="Enter points"
-                      className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-dark-bg text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent text-lg font-semibold"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Chip Used</label>
-                    <select
-                      value={properties[player.id] || 'None'}
-                      onChange={(e) => setProperties(prev => ({ ...prev, [player.id]: e.target.value }))}
-                      className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-dark-bg text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent"
-                    >
-                      <option value="None">None</option>
-                      <option value="Wildcard">🃏 Wildcard</option>
-                      <option value="Bench Boost">💪 Bench Boost</option>
-                      <option value="Free Hit">🎯 Free Hit</option>
-                      <option value="Triple Captain">👑 Triple Captain</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Transfer Cost (-4 per extra transfer)</label>
-                    <input
-                      type="number"
-                      max="0"
-                      value={negatives[player.id] || '0'}
-                      onChange={(e) => setNegatives(prev => ({ ...prev, [player.id]: e.target.value }))}
-                      placeholder="0"
-                      className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-dark-bg text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent"
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                <label className="text-xs text-mute order-1 sm:order-none">
+                  {tx('الخاصية', 'Chip')}
+                  <select value={r.chip} onChange={(e) => edit(p.id, { chip: e.target.value })} aria-label={`${tx('خاصية', 'Chip,')} ${name}`} className="select text-sm mt-1 !min-h-[44px]">
+                    {['None', ...CHIPS].map((c) => <option key={c} value={c}>{c === 'None' ? tx('بدون', 'None') : translateChipName(c)}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs text-mute order-3 sm:order-none">
+                  {tx('خصم', 'Hit')}
+                  <input type="number" inputMode="numeric" min={0} step={4} value={r.cost} onChange={(e) => edit(p.id, { cost: e.target.value })} aria-label={`${tx('خصم انتقالات', 'Transfer hit,')} ${name}`} className="input-field num text-center text-xl mt-1" />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
 
-          {/* Message */}
-          {message && (
-            <div className={`p-4 rounded-lg ${
-              message.startsWith('✅') 
-                ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200'
-                : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200'
-            }`}>
-              {message}
-            </div>
+        <div className="flex flex-wrap items-center gap-3 mt-5">
+          <button onClick={save} disabled={!!busy || missing.length === players.length} className="btn-lime disabled:opacity-40">
+            {busy === 'save' ? tx('جارٍ الحفظ وجلب التشكيلات...', 'Saving and getting lineups...') : tx(`احفظ الجولة ${week}`, `Save gameweek ${week}`)}
+          </button>
+          {missing.length > 0 && missing.length < players.length && (
+            <span className="text-sm text-gold">
+              {tx('بدون نقاط، وسيُحسب أنه لم يلعب', 'No points, will count as not playing')}: {missing.map((p) => translatePlayerName(p.name)).join(tx('، ', ', '))}
+            </span>
           )}
-
-          {/* Submit Button */}
-          <div className="flex gap-4">
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 bg-primary hover:bg-primary-dark text-white font-bold py-4 px-6 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl text-lg"
-            >
-              {loading ? '⏳ Saving...' : activeTab === 'add' ? '➕ Add Gameweek' : '💾 Update Gameweek'}
-            </button>
-            <button
-              type="button"
-              onClick={() => activeTab === 'add' ? initializePoints() : loadWeekData(selectedWeek)}
-              className="px-6 py-4 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white font-semibold rounded-lg transition-all"
-            >
-              🔄 Reset
-            </button>
-          </div>
-        </form>
-        )}
-      </div>
-
-      {/* Current Stats */}
-      <div className="card">
-        <h2 className="text-2xl font-bold mb-4">📊 Current Season Stats</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="text-center p-4 bg-gray-50 dark:bg-dark-hover rounded-lg">
-            <div className="text-3xl font-bold text-primary">{totalWeeks}</div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Total Gameweeks</div>
-          </div>
-          <div className="text-center p-4 bg-gray-50 dark:bg-dark-hover rounded-lg">
-            <div className="text-3xl font-bold text-primary">{players.length}</div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Active Players</div>
-          </div>
-          <div className="text-center p-4 bg-gray-50 dark:bg-dark-hover rounded-lg">
-            <div className="text-3xl font-bold text-primary">{players[0]?.name.split(' ')[0]}</div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Current Leader</div>
-          </div>
-          <div className="text-center p-4 bg-gray-50 dark:bg-dark-hover rounded-lg">
-            <div className="text-3xl font-bold text-primary">{players[0]?.totalPoints}</div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Top Score</div>
-          </div>
         </div>
-      </div>
+      </section>
+
+      {!isNew && week === lastWeek && (
+        <section className="card flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-mute">
+            {confirming
+              ? tx(`ستُحذف نتائج الجولة ${week} وتُخصم نقاطها من المجموع.`, `Gameweek ${week} results will be deleted and taken off the totals.`)
+              : tx('يمكن حذف آخر جولة فقط، حتى تبقى الجولات مطابقة للموقع الرسمي.', 'Only the last gameweek can be deleted, so weeks stay in step with the FPL site.')}
+          </p>
+          {confirming ? (
+            <div className="flex gap-2">
+              <button onClick={() => setConfirming(false)} disabled={!!busy} className="btn-quiet">{tx('تراجع', 'Cancel')}</button>
+              <button onClick={() => post({ action: 'delete', week }, 'delete')} disabled={!!busy} className="btn bg-down text-ground">{tx(`نعم، احذف الجولة ${week}`, `Yes, delete gameweek ${week}`)}</button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirming(true)} disabled={!!busy} className="btn-quiet !text-down">{tx(`حذف الجولة ${week}`, `Delete gameweek ${week}`)}</button>
+          )}
+        </section>
+      )}
     </div>
   );
 }

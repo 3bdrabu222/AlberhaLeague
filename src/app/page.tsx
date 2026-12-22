@@ -1,278 +1,120 @@
 'use client';
 
 import Link from 'next/link';
-import { getPlayers, getTotalWeeks, getWeekData } from '@/utils/dataUtils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { ChipTag } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import Predict from '@/components/Predict';
+import RaceTrack from '@/components/RaceTrack';
+import Recap from '@/components/Recap';
+import {
+  CHIP_DEADLINE, SEASON_WEEKS, WEEKS, chipsLeft, currentHalf, getManager, losersOf, managers, movement,
+  odds, pct, pointsAr, pointsEn, weekAvg, weeksAr, weeksEn, winnersOf,
+} from '@/utils/league';
 
 export default function Home() {
-  const { t, translatePlayerName, translateTeamName } = useLanguage();
-  const players = getPlayers();
-  const allPlayers = players; // عرض جميع اللاعبين
-  const topPlayers = players.slice(0, 5); // أول 5 لاعبين للإحصائيات
-  const totalPlayers = players.length;
-  const totalWeeks = getTotalWeeks();
-  const currentGameweek = totalWeeks;
-  const latestWeekData = getWeekData(currentGameweek);
-  
-  // Calculate chips used by season halves
-  const SEASON_SPLIT = 19;
-  const chipsUsed: { [key: string]: { firstHalf: number; secondHalf: number; total: number } } = {
-    'Wildcard': { firstHalf: 0, secondHalf: 0, total: 0 },
-    'Bench Boost': { firstHalf: 0, secondHalf: 0, total: 0 },
-    'Free Hit': { firstHalf: 0, secondHalf: 0, total: 0 },
-    'Triple Captain': { firstHalf: 0, secondHalf: 0, total: 0 }
-  };
-  
-  for (let i = 1; i <= totalWeeks; i++) {
-    const weekData = getWeekData(i);
-    weekData.forEach(entry => {
-      if (entry.property && entry.property !== 'None') {
-        if (i <= SEASON_SPLIT) {
-          chipsUsed[entry.property].firstHalf += 1;
-        } else {
-          chipsUsed[entry.property].secondHalf += 1;
-        }
-        chipsUsed[entry.property].total += 1;
-      }
-    });
-  }
-  
-  // Get highest scorer this week
-  const weekWinner = latestWeekData[0];
-  
-  // Calculate average points this week
-  const avgPointsThisWeek = latestWeekData.length > 0
-    ? Math.round(latestWeekData.reduce((sum, e) => sum + e.points, 0) / latestWeekData.length)
-    : 0;
+  const { tx, translatePlayerName } = useLanguage();
+  const name = (id: number) => translatePlayerName(getManager(id)!.player.name);
+  const [first, second] = managers;
+  const lead = first.total - second.total;
+  const winners = winnersOf(WEEKS);
+  const losers = losersOf(WEEKS);
+  const climber = [...managers].sort((a, b) => movement(b) - movement(a))[0];
+  const byOdds = [...managers].sort((a, b) => odds[b.player.id].title - odds[a.player.id].title);
+  const chipWeeksLeft = (currentHalf === 1 ? CHIP_DEADLINE : SEASON_WEEKS) - WEEKS;
+  const left = SEASON_WEEKS - WEEKS;
+
+  const facts = [
+    { label: tx('بطل الجولة', 'Gameweek winner'), ids: winners.map((e) => e.id), value: winners[0].net, tone: 'text-lime' },
+    { label: tx('الملعقة الخشبية', 'Wooden spoon'), ids: losers.map((e) => e.id), value: losers[0].net, tone: 'text-down' },
+    ...(movement(climber) > 0
+      ? [{ label: tx('أكبر صعود', 'Biggest climb'), ids: [climber.player.id], value: `+${movement(climber)}`, tone: 'text-up' }]
+      : []),
+  ];
 
   return (
-    <div className="space-y-8">
-      {/* Hero Section - FPL Style */}
-      <section className="text-center py-6 sm:py-8 md:py-12 px-3 sm:px-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl sm:rounded-2xl shadow-2xl text-white">
-        <div className="text-xs sm:text-sm font-semibold mb-2 opacity-90">{t('home.fpl')}</div>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2 sm:mb-3 md:mb-4">
-          {t('home.league')}
+    <div className="space-y-6 sm:space-y-8">
+      <div>
+        <h1 className="title-page">
+          {lead > 0
+            ? tx(`${name(first.player.id)} في الصدارة بفارق ${pointsAr(lead)}`, `${name(first.player.id)} leads by ${pointsEn(lead)}`)
+            : tx('الصدارة بالتساوي!', 'Level at the top!')}
         </h1>
-        <p className="text-base sm:text-lg md:text-xl lg:text-2xl mb-2 sm:mb-3 opacity-90">
-          {t('home.season')}
+        <p className="text-mute mt-1">
+          {left > 0
+            ? tx(`انتهت الجولة ${WEEKS}، وباقي ${weeksAr(left)} على خط النهاية`, `Gameweek ${WEEKS} is done, ${weeksEn(left)} to the finish line`)
+            : tx('انتهى الموسم', 'The season is over')}
         </p>
-        <div className="flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 mt-4">
-          <div className="bg-white bg-opacity-20 px-3 sm:px-4 py-2 rounded-lg w-full sm:w-auto">
-            <div className="text-xl sm:text-2xl font-bold">{t('weekly.gw')} {currentGameweek}</div>
-            <div className="text-xs opacity-80">{t('home.currentGW')}</div>
+      </div>
+
+      <RaceTrack />
+
+      <section className="grid sm:grid-cols-3 gap-3 sm:gap-4">
+        {facts.map((f) => (
+          <div key={f.label} className="card flex items-center gap-4 !p-4">
+            <PlayerAvatar player={getManager(f.ids[0])!.player} size="md" />
+            <div className="flex-1 min-w-0">
+              <div className="text-sm text-mute">{f.label}</div>
+              <div className="font-bold">{f.ids.map(name).join(tx(' و', ' & '))}</div>
+            </div>
+            <span className={`num text-5xl ${f.tone}`}>{f.value}</span>
           </div>
-          <div className="bg-white bg-opacity-20 px-3 sm:px-4 py-2 rounded-lg w-full sm:w-auto">
-            <div className="text-xl sm:text-2xl font-bold">{totalPlayers}</div>
-            <div className="text-xs opacity-80">{t('home.managers')}</div>
-          </div>
-        </div>
+        ))}
       </section>
 
-      {/* Gameweek Overview */}
-      <section className="card">
-        <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t('home.gwOverview')}</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
-          <div className="bg-white dark:bg-dark-card p-3 sm:p-4 rounded-lg text-center">
-            <div className="text-2xl sm:text-3xl font-bold text-purple-600">{weekWinner?.points || 0}</div>
-            <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">{t('home.highestScore')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-500 mt-1 truncate">{weekWinner?.playerName ? translatePlayerName(weekWinner.playerName) : 'TBD'}</div>
-          </div>
-          <div className="bg-white dark:bg-dark-card p-3 sm:p-4 rounded-lg text-center">
-            <div className="text-2xl sm:text-3xl font-bold text-purple-600">{avgPointsThisWeek}</div>
-            <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">{t('home.avgScore')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{t('home.thisGW')}</div>
-          </div>
-          <div className="bg-white dark:bg-dark-card p-3 sm:p-4 rounded-lg text-center">
-            <div className="text-2xl sm:text-3xl font-bold text-purple-600">{topPlayers[0]?.totalPoints || 0}</div>
-            <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">{t('home.overallLeader')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-500 mt-1 truncate">{topPlayers[0]?.name ? translatePlayerName(topPlayers[0].name) : 'TBD'}</div>
-          </div>
-          <div className="bg-white dark:bg-dark-card p-3 sm:p-4 rounded-lg text-center">
-            <div className="text-2xl sm:text-3xl font-bold text-purple-600">{totalWeeks}</div>
-            <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">{t('home.gwCompleted')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">Completed</div>
-          </div>
-        </div>
-      </section>
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <section className="card">
+          <h2 className="title">{tx('من يأخذ الدوري؟', 'Who wins the league?')}</h2>
+          <p className="text-sm text-mute mb-4">
+            {tx('لعبنا بقية الموسم 4000 مرة بناءً على أداء كل لاعب حتى الآن. هذه نسبة فوزه باللقب.', 'We played out the rest of the season 4,000 times from each manager’s results so far. This is how often they won.')}
+          </p>
+          <ul className="space-y-3">
+            {byOdds.map((m) => (
+              <li key={m.player.id} className="flex items-center gap-3">
+                <PlayerAvatar player={m.player} size="xs" />
+                <span className="w-24 sm:w-32 text-sm font-semibold">{name(m.player.id)}</span>
+                <span className="flex-1 h-3 rounded-full bg-raise overflow-hidden">
+                  <span className="block h-full rounded-full bg-lime" style={{ width: `${odds[m.player.id].title}%` }} />
+                </span>
+                <span className="num text-xl w-12 text-end">{pct(odds[m.player.id].title)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      {/* Chips Usage Stats - By Season Halves */}
-      <section className="card">
-        <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">{t('home.chipsUsage')} 🎮</h2>
-        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-4 sm:mb-6 leading-relaxed">
-          {t('home.chipSeasonRule')}
+        <Recap />
+      </div>
+
+      <Predict />
+
+      {chipWeeksLeft > 0 && (
+        <section className="card">
+          <h2 className="title">{tx('الخواص المتبقية', 'Chips still in hand')}</h2>
+          <p className="text-sm text-mute mb-4">
+            {currentHalf === 1
+              ? tx(`خواص النصف الأول تنتهي بعد الجولة ${CHIP_DEADLINE}. باقي ${weeksAr(chipWeeksLeft)} لاستخدامها.`, `First-half chips expire after gameweek ${CHIP_DEADLINE}: ${weeksEn(chipWeeksLeft)} left to use them.`)
+              : tx(`باقي ${weeksAr(chipWeeksLeft)} على نهاية الموسم.`, `${weeksEn(chipWeeksLeft)} left in the season.`)}
+          </p>
+          <ul className="grid sm:grid-cols-2 gap-x-8">
+            {managers.map((m) => (
+              <li key={m.player.id} className="flex items-center gap-3 py-2 border-b border-line">
+                <span className="w-24 shrink-0 text-sm font-semibold">{name(m.player.id)}</span>
+                <span className="flex flex-wrap gap-1">
+                  {chipsLeft(m).length
+                    ? chipsLeft(m).map((c) => <ChipTag key={c} chip={c} />)
+                    : <span className="text-sm text-mute">{tx('استخدم كل خواصه', 'All used')}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="card flex flex-wrap items-center justify-between gap-4">
+        <p className="font-semibold">
+          {tx(`متوسط الجولة ${WEEKS} كان ${Math.round(weekAvg[WEEKS - 1])} نقطة`, `Gameweek ${WEEKS} averaged ${Math.round(weekAvg[WEEKS - 1])} points`)}
         </p>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-3 sm:p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border-2 border-blue-200 dark:border-blue-800">
-            <div className="text-3xl sm:text-4xl mb-1 sm:mb-2">🃏</div>
-            <div className="text-xl sm:text-2xl font-bold text-purple-600">{chipsUsed['Wildcard'].total}</div>
-            <div className="text-xs sm:text-sm font-semibold truncate">{t('home.wildcard')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 sm:mt-2">
-              {t('home.firstHalf')}: {chipsUsed['Wildcard'].firstHalf}
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              {t('home.secondHalf')}: {chipsUsed['Wildcard'].secondHalf}
-            </div>
-          </div>
-          <div className="p-3 sm:p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border-2 border-green-200 dark:border-green-800">
-            <div className="text-3xl sm:text-4xl mb-1 sm:mb-2">💪</div>
-            <div className="text-xl sm:text-2xl font-bold text-purple-600">{chipsUsed['Bench Boost'].total}</div>
-            <div className="text-xs sm:text-sm font-semibold truncate">{t('home.benchBoost')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 sm:mt-2">
-              {t('home.firstHalf')}: {chipsUsed['Bench Boost'].firstHalf}
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              {t('home.secondHalf')}: {chipsUsed['Bench Boost'].secondHalf}
-            </div>
-          </div>
-          <div className="p-3 sm:p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg border-2 border-orange-200 dark:border-orange-800">
-            <div className="text-3xl sm:text-4xl mb-1 sm:mb-2">🎯</div>
-            <div className="text-xl sm:text-2xl font-bold text-purple-600">{chipsUsed['Free Hit'].total}</div>
-            <div className="text-xs sm:text-sm font-semibold truncate">{t('home.freeHit')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 sm:mt-2">
-              {t('home.firstHalf')}: {chipsUsed['Free Hit'].firstHalf}
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              {t('home.secondHalf')}: {chipsUsed['Free Hit'].secondHalf}
-            </div>
-          </div>
-          <div className="p-3 sm:p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border-2 border-yellow-200 dark:border-yellow-800">
-            <div className="text-3xl sm:text-4xl mb-1 sm:mb-2">👑</div>
-            <div className="text-xl sm:text-2xl font-bold text-purple-600">{chipsUsed['Triple Captain'].total}</div>
-            <div className="text-xs sm:text-sm font-semibold truncate">{t('home.tripleCaptain')}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 sm:mt-2">
-              {t('home.firstHalf')}: {chipsUsed['Triple Captain'].firstHalf}
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              {t('home.secondHalf')}: {chipsUsed['Triple Captain'].secondHalf}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* League Standings */}
-      <section className="card">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 mb-4 sm:mb-6 px-0 sm:px-0">
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold">{t('home.leagueStandings')}</h2>
-          <div className="text-xs sm:text-sm md:text-base text-gray-600 dark:text-gray-400 whitespace-nowrap">
-            {totalPlayers} {t('home.managers')}
-          </div>
-        </div>
-        
-        <div className="space-y-1.5 sm:space-y-2 md:space-y-3 -mx-4 sm:mx-0 px-4 sm:px-0 max-h-[600px] sm:max-h-none overflow-y-auto">
-          {allPlayers.map((player, index) => (
-            <Link
-              key={player.id}
-              href={`/player/${player.id}`}
-              className="flex items-center justify-between p-2.5 sm:p-3 md:p-4 bg-white dark:bg-dark-card rounded-lg hover:shadow-lg hover:bg-purple-50 dark:hover:bg-purple-900/10 transition-all group border border-gray-200 dark:border-gray-700 active:bg-purple-100 dark:active:bg-purple-900/20"
-            >
-              <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3 min-w-0 flex-1">
-                <PlayerAvatar player={player} size="sm" showRank rank={index + 1} />
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-xs sm:text-sm md:text-base lg:text-lg group-hover:text-purple-600 transition-colors truncate">
-                    {translatePlayerName(player.name)}
-                  </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-500 truncate hidden sm:block">
-                    {player.teamName ? translateTeamName(player.teamName) : '-'}
-                  </div>
-                </div>
-              </div>
-              <div className="text-end shrink-0 ml-2 sm:ml-3 md:ml-4">
-                <div className="text-lg sm:text-xl md:text-2xl font-bold text-purple-600">
-                  {player.totalPoints}
-                </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 hidden md:block">{t('home.points')}</div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Quick Actions - FPL Style */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-        <Link href="/rankings" className="card hover:shadow-xl transition-all group cursor-pointer border-2 border-purple-200 dark:border-purple-800">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-purple-600 rounded-full flex items-center justify-center text-white text-xl sm:text-2xl shrink-0">
-              📊
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg sm:text-xl font-bold group-hover:text-purple-600 transition-colors">
-                {t('home.leagueTable')}
-              </h3>
-              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-                {t('home.viewStandings')}
-              </p>
-            </div>
-          </div>
-        </Link>
-
-        <Link href="/weekly" className="card hover:shadow-xl transition-all group cursor-pointer border-2 border-purple-200 dark:border-purple-800">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-purple-600 rounded-full flex items-center justify-center text-white text-xl sm:text-2xl shrink-0">
-              📅
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg sm:text-xl font-bold group-hover:text-purple-600 transition-colors">
-                {t('home.gwHistory')}
-              </h3>
-              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-                {t('home.weekByWeek')}
-              </p>
-            </div>
-          </div>
-        </Link>
-
-        <Link href="/stats" className="card hover:shadow-xl transition-all group cursor-pointer border-2 border-purple-200 dark:border-purple-800">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-purple-600 rounded-full flex items-center justify-center text-white text-xl sm:text-2xl shrink-0">
-              📈
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg sm:text-xl font-bold group-hover:text-purple-600 transition-colors">
-                {t('home.statistics')}
-              </h3>
-              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-                {t('home.analytics')}
-              </p>
-            </div>
-          </div>
-        </Link>
-
-        <Link href="/compare" className="card hover:shadow-xl transition-all group cursor-pointer border-2 border-purple-200 dark:border-purple-800">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-purple-600 rounded-full flex items-center justify-center text-white text-xl sm:text-2xl shrink-0">
-              ⚖️
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-lg sm:text-xl font-bold group-hover:text-purple-600 transition-colors">
-                {t('nav.compare')}
-              </h3>
-              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-                {t('home.comparePlayers')}
-              </p>
-            </div>
-          </div>
-        </Link>
-      </section>
-
-      {/* Leader Card */}
-      <section className="card bg-gradient-to-br from-purple-600 to-pink-600 text-white border-2 border-purple-400">
-        <div className="flex items-center gap-3 sm:gap-4">
-          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center text-xl sm:text-2xl shrink-0">
-            👑
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-lg sm:text-xl font-bold">
-              {t('home.leaderTitle')}
-            </h3>
-            <p className="text-base sm:text-lg opacity-90 truncate">
-              {topPlayers[0]?.name ? translatePlayerName(topPlayers[0].name) : 'TBD'}
-            </p>
-            <p className="text-sm opacity-75">
-              {topPlayers[0]?.totalPoints || 0} {t('home.points')}
-            </p>
-          </div>
-        </div>
+        <Link href="/weekly" className="btn-quiet">{tx('كل نتائج الجولات', 'All gameweek results')}</Link>
       </section>
     </div>
   );

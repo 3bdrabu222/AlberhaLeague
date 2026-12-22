@@ -3,94 +3,99 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --ground: 238 243 236;
+    --panel: 255 255 255;
+    --raise: 226 235 225;
+    --line: 203 217 204;
+    --ink: 10 32 21;
+    --mute: 78 101 87;
+    --lime: 21 112 56;
+    --on-lime: 255 255 255;
+    --gold: 146 94 4;
+    --up: 21 112 56;
+    --down: 190 40 40;
+    color-scheme: light;
+  }
+  .dark {
+    --ground: 6 18 12;
+    --panel: 13 31 22;
+    --raise: 22 48 34;
+    --line: 34 64 48;
+    --ink: 236 246 238;
+    --mute: 147 176 158;
+    --lime: 200 255 61;
+    --on-lime: 10 28 12;
+    --gold: 255 200 61;
+    --up: 94 226 138;
+    --down: 255 122 107;
+    color-scheme: dark;
+  }
   html {
-    @apply scroll-smooth;
-    -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
-  
   body {
-    @apply text-gray-900 dark:text-gray-100;
-    min-height: 100vh;
-    min-height: -webkit-fill-available;
+    @apply bg-ground text-ink font-sans antialiased;
   }
-
-  /* Improve touch targets on mobile */
-  button, a, input, select {
-    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+  :focus-visible {
+    @apply outline-none ring-2 ring-lime ring-offset-2 ring-offset-ground;
   }
-
-  /* Prevent text selection on double-tap */
-  * {
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-  }
-
-  /* Allow text selection in specific elements */
-  input, textarea, [contenteditable], p, span, div {
-    -webkit-user-select: text;
-    user-select: text;
-  }
-
-  /* Mobile viewport fix */
-  @supports (-webkit-touch-callout: none) {
-    body {
-      min-height: -webkit-fill-available;
-    }
-  }
-
-  /* RTL Support */
-  [dir="rtl"] {
-    direction: rtl;
-  }
-
-  [dir="ltr"] {
-    direction: ltr;
+  input[type='range'] {
+    accent-color: rgb(var(--lime));
   }
 }
 
 @layer components {
   .card {
-    @apply bg-white dark:bg-dark-card rounded-lg sm:rounded-xl shadow-lg border border-gray-200 dark:border-gray-800 p-3 sm:p-4 md:p-6;
+    @apply bg-panel rounded-xl border border-line p-4 sm:p-6;
   }
-  
+  .title-page {
+    @apply font-display text-4xl sm:text-5xl leading-tight;
+  }
+  .title {
+    @apply font-display text-2xl sm:text-3xl leading-tight;
+  }
+  /* Numbers keep their sign and order inside Arabic text */
+  .num {
+    @apply font-score font-semibold tabular-nums inline-block;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg font-semibold text-sm transition-colors;
+  }
+  .btn-lime {
+    @apply btn bg-lime text-on-lime hover:opacity-90;
+  }
+  .btn-quiet {
+    @apply btn bg-raise text-ink hover:bg-line;
+  }
+  .select {
+    @apply w-full min-h-[48px] px-3 rounded-lg border border-line bg-raise text-ink font-semibold;
+  }
+
+  /* Admin page */
   .btn-primary {
-    @apply bg-primary hover:bg-primary-dark text-white font-semibold py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-md text-sm sm:text-base;
+    @apply btn bg-primary hover:bg-primary-dark text-white;
   }
-  
   .btn-secondary {
-    @apply bg-gray-200 dark:bg-dark-hover hover:bg-gray-300 dark:hover:bg-gray-700 text-gray-900 dark:text-white font-semibold py-2.5 sm:py-3 px-4 sm:px-6 rounded-lg transition-all duration-200 text-sm sm:text-base;
+    @apply btn-quiet;
   }
-  
   .input-field {
-    @apply w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-dark-hover text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm sm:text-base;
+    @apply w-full min-h-[44px] px-3 rounded-lg border border-line bg-raise text-ink;
   }
-  
   .table-header {
-    @apply bg-gray-100 dark:bg-dark-hover text-gray-700 dark:text-gray-300 font-semibold;
+    @apply bg-raise text-mute font-semibold;
   }
-  
   .table-row {
-    @apply border-b border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-dark-hover transition-colors;
+    @apply border-b border-line;
   }
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track {
-  @apply bg-gray-100 dark:bg-dark-bg;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-gray-400 dark:bg-gray-600 rounded-full;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-500 dark:bg-gray-500;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

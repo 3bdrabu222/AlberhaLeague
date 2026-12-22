@@ -1,443 +1,163 @@
 'use client';
 
 import { useState } from 'react';
-import { getPlayers, getPlayerStats, getTotalWeeks, getWeekData } from '@/utils/dataUtils';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Player } from '@/types';
-import Link from 'next/link';
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import { compareSquads } from '@/utils/squads';
+import { WEEKS, Manager, getManager, headToHead, managers, weeks } from '@/utils/league';
 
-const COLORS = ['#9333EA', '#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
+export default function Compare() {
+  const { tx, translatePlayerName } = useLanguage();
+  const [a, setA] = useState(managers[0].player.id);
+  const [b, setB] = useState(managers[1].player.id);
+  const A = getManager(a)!;
+  const B = getManager(b)!;
+  const duel = headToHead(A, B);
+  const squads = compareSquads(a, b, WEEKS);
+  const name = (m: Manager) => translatePlayerName(m.player.name);
 
-export default function ComparePage() {
-  const { t, translatePlayerName, translateTeamName } = useLanguage();
-  const players = getPlayers();
-  const totalWeeks = getTotalWeeks();
-  const [selectedPlayers, setSelectedPlayers] = useState<number[]>([]);
-
-  const handlePlayerSelect = (playerId: number) => {
-    if (selectedPlayers.includes(playerId)) {
-      setSelectedPlayers(selectedPlayers.filter(id => id !== playerId));
-    } else if (selectedPlayers.length < 3) {
-      setSelectedPlayers([...selectedPlayers, playerId]);
-    }
+  const pick = (side: 'a' | 'b', id: number) => {
+    // Choosing the other side's manager swaps them.
+    if (side === 'a') { if (id === b) setB(a); setA(id); }
+    else { if (id === a) setA(b); setB(id); }
   };
 
-  const selectedPlayersData = selectedPlayers.map(id => {
-    const player = players.find(p => p.id === id);
-    if (!player) return null;
-    const stats = getPlayerStats(id);
-    return { player, stats };
-  }).filter(Boolean) as Array<{ player: Player; stats: ReturnType<typeof getPlayerStats> }>;
+  const rows: { label: string; get: (m: Manager) => number; show?: (n: number) => string; low?: boolean }[] = [
+    { label: tx('المجموع', 'Total'), get: (m) => m.total },
+    { label: tx('المتوسط', 'Average'), get: (m) => m.avg, show: (n) => n.toFixed(1) },
+    { label: tx('آخر 5 جولات', 'Last 5 average'), get: (m) => m.form, show: (n) => n.toFixed(1) },
+    { label: tx('أعلى جولة', 'Best week'), get: (m) => m.best },
+    { label: tx('أسوأ جولة', 'Worst week'), get: (m) => m.worst },
+    { label: tx('جولات فاز بها', 'Weeks won'), get: (m) => m.wins },
+    { label: tx('خصم الانتقالات', 'Transfer hits'), get: (m) => m.hits, show: (n) => (n ? `-${n}` : '0'), low: true },
+  ];
 
-  // Prepare comparison data
-  const comparisonData = selectedPlayersData.map(({ player, stats }) => ({
-    id: player.id,
-    name: player.name,
-    teamName: player.teamName,
-    totalPoints: player.totalPoints,
-    averageScore: stats?.averageScore || 0,
-    highestWeek: stats?.highestWeek || 0,
-    lowestWeek: stats?.lowestWeek || 0,
-    consistency: stats?.consistency || 0,
-    weeklyScores: stats?.weeklyScores || [],
-  }));
-
-  // Prepare weekly comparison chart data
-  const weeklyChartData = [];
-  for (let week = 1; week <= totalWeeks; week++) {
-    const weekEntry: any = { week: `GW ${week}` };
-    comparisonData.forEach((data, index) => {
-      weekEntry[`player${index + 1}`] = data.weeklyScores[week - 1] || 0;
-    });
-    weeklyChartData.push(weekEntry);
-  }
-
-  // Calculate trend analysis
-  const trendAnalysis = comparisonData.map((data) => {
-    const scores = data.weeklyScores;
-    if (scores.length < 4) return { ...data, trend: 'insufficient', trendValue: 0 };
-    
-    const firstHalf = scores.slice(0, Math.floor(scores.length / 2));
-    const secondHalf = scores.slice(Math.floor(scores.length / 2));
-    const firstAvg = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length;
-    const secondAvg = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
-    const trendValue = secondAvg - firstAvg;
-    const trend = trendValue > 2 ? 'improving' : trendValue < -2 ? 'declining' : 'stable';
-    
-    return { ...data, trend, trendValue };
-  });
-
-  // Performance prediction
-  const predictions = comparisonData.map((data) => {
-    const scores = data.weeklyScores;
-    if (scores.length < 3) return { ...data, predictedNext: data.averageScore };
-    
-    // Use last 3 weeks weighted average
-    const recent = scores.slice(-3);
-    const weights = [0.2, 0.3, 0.5]; // More weight to recent weeks
-    const weightedAvg = recent.reduce((sum, score, i) => sum + score * weights[i], 0);
-    
-    return { ...data, predictedNext: Math.round(weightedAvg) };
-  });
+  const side = (m: Manager, key: 'a' | 'b', score: number, ahead: boolean) => (
+    <div className="flex flex-col items-center gap-3 min-w-0">
+      <PlayerAvatar player={m.player} size="lg" className={ahead ? '!border-lime' : ''} />
+      <select
+        value={m.player.id}
+        onChange={(e) => pick(key, Number(e.target.value))}
+        className="select text-sm text-center"
+        aria-label={key === 'a' ? tx('اللاعب الأول', 'First manager') : tx('اللاعب الثاني', 'Second manager')}
+      >
+        {managers.map((o) => <option key={o.player.id} value={o.player.id}>{name(o)}</option>)}
+      </select>
+      <span className={`num text-7xl sm:text-8xl leading-none ${ahead ? 'text-lime' : 'text-mute'}`}>{score}</span>
+    </div>
+  );
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Header */}
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-1 sm:mb-2">{t('compare.title')}</h1>
-        <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-          {t('compare.subtitle')}
-        </p>
+        <h1 className="title-page">{tx('المواجهات المباشرة', 'Head to head')}</h1>
+        <p className="text-mute mt-1">{tx('كل جولة مباراة: من يجمع نقاطاً أكثر يفوز بها.', 'Every gameweek is a match: whoever scores more wins it.')}</p>
       </div>
 
-      {/* Player Selection */}
-      <div className="card">
-        <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">{t('compare.selectPlayers')}</h2>
-        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-3 sm:mb-4">
-          {t('compare.selectUpTo')} ({selectedPlayers.length}/3)
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {players.map((player) => {
-            const isSelected = selectedPlayers.includes(player.id);
+      <section className="card">
+        <div className="grid grid-cols-2 gap-6 sm:gap-16 mb-6">
+          {side(A, 'a', duel.winA, duel.winA > duel.winB)}
+          {side(B, 'b', duel.winB, duel.winB > duel.winA)}
+        </div>
+        {duel.draws > 0 && <p className="text-center text-sm text-mute mb-4">{tx(`التعادلات: ${duel.draws}`, `Draws: ${duel.draws}`)}</p>}
+
+        {/* Week-by-week margin: above the line for one manager, below for the other */}
+        <div className="flex h-36 gap-[2px] sm:gap-1 mb-1">
+          {weeks.map((_, i) => {
+            const ea = A.entries[i], eb = B.entries[i];
+            const d = ea && eb ? ea.net - eb.net : 0;
+            const h = `${Math.min(100, (Math.abs(d) / 50) * 100)}%`;
             return (
-              <button
-                key={player.id}
-                onClick={() => handlePlayerSelect(player.id)}
-                className={`p-3 sm:p-4 rounded-lg border-2 transition-all text-right ${
-                  isSelected
-                    ? 'border-purple-600 bg-purple-50 dark:bg-purple-900/20 shadow-lg'
-                    : 'border-gray-200 dark:border-gray-700 hover:border-purple-300 dark:hover:border-purple-700'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 sm:gap-3">
-                  <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center shrink-0 text-xs sm:text-sm ${
-                    isSelected ? 'bg-purple-600 text-white' : 'bg-gray-200 dark:bg-gray-700'
-                  }`}>
-                    {isSelected && '✓'}
-                  </div>
-                  <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                    <PlayerAvatar player={player} size="md" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-base sm:text-lg truncate">{translatePlayerName(player.name)}</div>
-                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">
-                        {player.teamName ? translateTeamName(player.teamName) : ''}
-                      </div>
-                      <div className="text-base sm:text-lg font-bold text-purple-600 mt-1">
-                        {player.totalPoints} {t('home.points')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </button>
+              <div key={i} className="flex-1 flex flex-col" title={ea && eb ? `${tx('الجولة', 'GW')} ${i + 1}: ${name(A)} ${ea.net}, ${name(B)} ${eb.net}` : undefined}>
+                <div className="flex-1 flex items-end border-b border-mute">{d > 0 && <div className="w-full bg-lime rounded-t" style={{ height: h }} />}</div>
+                <div className="flex-1">{d < 0 && <div className="w-full bg-gold rounded-b" style={{ height: h }} />}</div>
+                <span className="num text-xs text-mute text-center">{i + 1}</span>
+              </div>
             );
           })}
         </div>
-      </div>
+        <p className="flex flex-wrap gap-x-5 text-sm text-mute mb-6">
+          <span><span className="inline-block w-3 h-3 rounded-sm bg-lime" /> {tx(`تفوق ${name(A)}`, `${name(A)} ahead`)}</span>
+          <span><span className="inline-block w-3 h-3 rounded-sm bg-gold" /> {tx(`تفوق ${name(B)}`, `${name(B)} ahead`)}</span>
+        </p>
 
-      {/* Comparison Results */}
-      {selectedPlayersData.length > 0 && (
-        <>
-          {/* Stats Comparison Table */}
-          <div className="card overflow-hidden p-0 sm:p-4 md:p-6">
-            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 px-4 sm:px-0 pt-4 sm:pt-0">{t('compare.statsComparison')}</h2>
-            <div className="overflow-x-auto -mx-4 sm:mx-0">
-              <div className="inline-block min-w-full align-middle">
-                <table className="w-full">
-                <thead>
-                  <tr className="table-header">
-                    <th className="px-4 py-4 text-end">{t('compare.stat')}</th>
-                    {comparisonData.map((data, index) => {
-                      const player = players.find(p => p.id === data.id);
-                      return (
-                        <th key={data.id} className="px-4 py-4 text-center">
-                          <div className="flex flex-col items-center gap-2">
-                            {player && <PlayerAvatar player={player} size="md" />}
-                            <div className="font-semibold">{translatePlayerName(data.name)}</div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                              {data.teamName ? translateTeamName(data.teamName) : ''}
-                            </div>
-                          </div>
-                        </th>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="table-row">
-                    <td className="px-4 py-4 font-semibold">{t('compare.totalPoints')}</td>
-                    {comparisonData.map((data) => (
-                      <td key={data.id} className="px-4 py-4 text-center">
-                        <span className="text-2xl font-bold text-purple-600">{data.totalPoints}</span>
-                      </td>
-                    ))}
-                  </tr>
-                  <tr className="table-row">
-                    <td className="px-4 py-4 font-semibold">{t('compare.averageScore')}</td>
-                    {comparisonData.map((data) => (
-                      <td key={data.id} className="px-4 py-4 text-center">
-                        <span className="text-xl font-bold">{data.averageScore.toFixed(1)}</span>
-                      </td>
-                    ))}
-                  </tr>
-                  <tr className="table-row">
-                    <td className="px-4 py-4 font-semibold">{t('compare.highestWeek')}</td>
-                    {comparisonData.map((data) => (
-                      <td key={data.id} className="px-4 py-4 text-center">
-                        <span className="text-xl font-bold text-green-500">{data.highestWeek}</span>
-                      </td>
-                    ))}
-                  </tr>
-                  <tr className="table-row">
-                    <td className="px-4 py-4 font-semibold">{t('compare.lowestWeek')}</td>
-                    {comparisonData.map((data) => (
-                      <td key={data.id} className="px-4 py-4 text-center">
-                        <span className="text-xl font-bold text-red-500">{data.lowestWeek}</span>
-                      </td>
-                    ))}
-                  </tr>
-                  <tr className="table-row">
-                    <td className="px-4 py-4 font-semibold">{t('compare.consistency')}</td>
-                    {comparisonData.map((data) => (
-                      <td key={data.id} className="px-4 py-4 text-center">
-                        <span className="text-lg font-semibold">
-                          {data.consistency.toFixed(1)}
-                          <span className="text-xs text-gray-500 dark:text-gray-400 mr-1">
-                            ({data.consistency < 10 ? t('compare.veryConsistent') : data.consistency < 15 ? t('compare.consistent') : t('compare.inconsistent')})
-                          </span>
-                        </span>
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-                </table>
+        <dl>
+          {rows.map((r) => {
+            const x = r.get(A), y = r.get(B);
+            const show = r.show || String;
+            const better = (p: number, q: number) => (r.low ? p < q : p > q);
+            return (
+              <div key={r.label} className="grid grid-cols-[1fr_auto_1fr] items-center border-t border-line py-2 text-center">
+                <dd><span className={`num text-2xl ${better(x, y) ? 'text-lime' : 'text-mute'}`}>{show(x)}</span></dd>
+                <dt className="text-sm order-none w-32">{r.label}</dt>
+                <dd><span className={`num text-2xl ${better(y, x) ? 'text-lime' : 'text-mute'}`}>{show(y)}</span></dd>
               </div>
-            </div>
-          </div>
+            );
+          })}
+        </dl>
+      </section>
 
-          {/* Points Difference Analysis */}
-          {selectedPlayersData.length > 1 && (
-            <div className="card">
-              <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t('compare.pointsDifference')}</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                {comparisonData.slice(1).map((data, index) => {
-                  const firstPlayer = comparisonData[0];
-                  const difference = data.totalPoints - firstPlayer.totalPoints;
-                  const isPositive = difference > 0;
-                  const percentage = ((difference / firstPlayer.totalPoints) * 100).toFixed(1);
-                  
-                  return (
-                    <div
-                      key={data.id}
-                      className={`p-4 rounded-lg border-2 transition-all ${
-                        isPositive
-                          ? 'border-green-300 bg-green-50 dark:border-green-700 dark:bg-green-900/20'
-                          : 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <div className="font-semibold text-lg">
-                            {translatePlayerName(firstPlayer.name)}
-                            <span className="text-gray-500 dark:text-gray-400 mx-2">vs</span>
-                            {translatePlayerName(data.name)}
-                          </div>
-                          <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                            {firstPlayer.totalPoints} vs {data.totalPoints}
-                          </div>
-                        </div>
-                        <div className="text-2xl">
-                          {isPositive ? '📈' : '📉'}
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-end gap-4">
-                        <div>
-                          <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                            {t('compare.pointsDifference')}
-                          </div>
-                          <div className={`text-3xl font-bold ${isPositive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                            {isPositive ? '+' : ''}{difference}
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                            {t('compare.percentage')}
-                          </div>
-                          <div className={`text-2xl font-bold ${isPositive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                            {isPositive ? '+' : ''}{percentage}%
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 pt-4 border-t border-gray-300 dark:border-gray-600">
-                        <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                          <div>
-                            {translatePlayerName(firstPlayer.name)} {t('compare.averageScore')}: <span className="font-semibold">{firstPlayer.averageScore.toFixed(1)}</span>
-                          </div>
-                          <div>
-                            {translatePlayerName(data.name)} {t('compare.averageScore')}: <span className="font-semibold">{data.averageScore.toFixed(1)}</span>
-                          </div>
-                          <div className="pt-2">
-                            {t('compare.averageScore')} {t('compare.pointsDifference')}: 
-                            <span className={`font-semibold ml-1 ${(data.averageScore - firstPlayer.averageScore) > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                              {(data.averageScore - firstPlayer.averageScore) > 0 ? '+' : ''}{(data.averageScore - firstPlayer.averageScore).toFixed(1)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Weekly Performance Chart */}
-          <div className="card">
-            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t('compare.weeklyPerformance')}</h2>
-            <div className="w-full overflow-x-auto">
-              <ResponsiveContainer width="100%" height={300} minWidth={600}>
-              <LineChart data={weeklyChartData}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                <XAxis dataKey="week" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                {comparisonData.map((data, index) => (
-                  <Line
-                    key={data.id}
-                    type="monotone"
-                    dataKey={`player${index + 1}`}
-                    name={translatePlayerName(data.name)}
-                    stroke={COLORS[index % COLORS.length]}
-                    strokeWidth={3}
-                    dot={{ r: 4 }}
-                    activeDot={{ r: 6 }}
-                  />
-                ))}
-              </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Trend Analysis */}
-          <div className="card">
-            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t('compare.trendAnalysis')}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {trendAnalysis.map((data) => (
-                <div
-                  key={data.id}
-                  className={`p-4 rounded-lg border-2 ${
-                    data.trend === 'improving'
-                      ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
-                      : data.trend === 'declining'
-                      ? 'border-red-500 bg-red-50 dark:bg-red-900/20'
-                      : 'border-gray-300 bg-gray-50 dark:bg-gray-800'
-                  }`}
-                >
-                  <div className="font-semibold text-lg mb-2">
-                    {translatePlayerName(data.name)}
-                  </div>
-                  <div className="flex items-center gap-2 mb-2">
-                    {data.trend === 'improving' && (
-                      <>
-                        <span className="text-2xl">📈</span>
-                        <span className="font-bold text-green-600 dark:text-green-400">
-                          {t('compare.improving')}
-                        </span>
-                      </>
-                    )}
-                    {data.trend === 'declining' && (
-                      <>
-                        <span className="text-2xl">📉</span>
-                        <span className="font-bold text-red-600 dark:text-red-400">
-                          {t('compare.declining')}
-                        </span>
-                      </>
-                    )}
-                    {data.trend === 'stable' && (
-                      <>
-                        <span className="text-2xl">➡️</span>
-                        <span className="font-bold text-gray-600 dark:text-gray-400">
-                          {t('compare.stable')}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400">
-                    {t('compare.trendChange')}: {data.trendValue > 0 ? '+' : ''}
-                    {data.trendValue.toFixed(1)} {t('compare.points')}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Performance Prediction */}
-          <div className="card">
-            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t('compare.performancePrediction')}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {predictions.map((data) => (
-                <div
-                  key={data.id}
-                  className="p-4 rounded-lg border-2 border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-900/20"
-                >
-                  <div className="font-semibold text-lg mb-2">
-                    {translatePlayerName(data.name)}
-                  </div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-2xl">🔮</span>
-                    <span className="text-sm text-gray-600 dark:text-gray-400">
-                      {t('compare.predictedNextGW')}
-                    </span>
-                  </div>
-                  <div className="text-3xl font-bold text-purple-600">
-                    {data.predictedNext} {t('home.points')}
-                  </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                    {t('compare.basedOnRecent')}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Side by Side Bar Chart */}
-          <div className="card">
-            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t('compare.totalPointsComparison')}</h2>
-            <div className="w-full overflow-x-auto">
-              <ResponsiveContainer width="100%" height={300} minWidth={400}>
-              <BarChart data={comparisonData.map(d => ({ name: translatePlayerName(d.name), points: d.totalPoints }))}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="points" fill="#9333EA" radius={[8, 8, 0, 0]}>
-                  {comparisonData.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+      {squads && (
+        <section className="card">
+          <h2 className="title">{tx(`الفرق بين التشكيلتين في الجولة ${WEEKS}`, `Where the gameweek ${WEEKS} squads differ`)}</h2>
+          <p className="text-sm text-mute mb-4">{tx(`عدد اللاعبين المشتركين: ${squads.shared.length} من 15`, `${squads.shared.length} of 15 players in common`)}</p>
+          <div className="grid grid-cols-2 gap-4 sm:gap-10">
+            {([[A, squads.onlyA], [B, squads.onlyB]] as const).map(([m, list]) => (
+              <div key={m.player.id} className="min-w-0">
+                <h3 className="font-bold text-sm sm:text-base mb-1">{tx(`عند ${name(m)} فقط`, `Only ${name(m)}`)}</h3>
+                <ul>
+                  {list.map((p) => (
+                    <li key={p.id} className={`flex justify-between gap-2 border-b border-line py-1.5 text-sm ${p.mult ? '' : 'text-mute'}`}>
+                      <span className="truncate">{p.name}{p.mult === 0 && tx(' (دكة)', ' (bench)')}</span>
+                      <span className="num text-base">{p.points * Math.max(1, p.mult)}</span>
+                    </li>
                   ))}
-                </Bar>
-              </BarChart>
-              </ResponsiveContainer>
-            </div>
+                </ul>
+              </div>
+            ))}
           </div>
-        </>
+        </section>
       )}
 
-      {/* Empty State */}
-      {selectedPlayersData.length === 0 && (
-        <div className="card text-center py-12">
-          <div className="text-6xl mb-4">⚖️</div>
-          <h3 className="text-2xl font-bold mb-2">{t('compare.noPlayersSelected')}</h3>
-          <p className="text-gray-600 dark:text-gray-400">
-            {t('compare.selectPlayersToCompare')}
-          </p>
+      <section className="card">
+        <h2 className="title">{tx('من عقدة من؟', 'Who owns whom?')}</h2>
+        <p className="text-sm text-mute mb-4">
+          {tx('الرقم هو عدد الجولات التي تفوق فيها صاحب الصف على صاحب العمود. اضغط أي خانة لفتح المواجهة.', 'Each number is how many gameweeks the row beat the column. Tap a cell to open that duel.')}
+        </p>
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <table className="w-full border-separate border-spacing-1">
+            <thead>
+              <tr>
+                <td />
+                {managers.map((m) => <th key={m.player.id} title={name(m)} aria-label={name(m)}><PlayerAvatar player={m.player} size="xs" /></th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {managers.map((r) => (
+                <tr key={r.player.id}>
+                  <th className="text-start text-xs sm:text-sm font-semibold pe-1 min-w-[4rem]">{name(r)}</th>
+                  {managers.map((c) => {
+                    if (r === c) return <td key={c.player.id} />;
+                    const h = headToHead(r, c);
+                    const tone = h.winA > h.winB ? 'bg-lime text-on-lime' : h.winA < h.winB ? 'bg-raise text-down' : 'bg-raise text-ink';
+                    return (
+                      <td key={c.player.id} className="p-0">
+                        <button
+                          onClick={() => { setA(r.player.id); setB(c.player.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                          className={`w-full min-w-[2rem] h-11 rounded-md font-score font-bold text-xl ${tone}`}
+                          aria-label={`${name(r)} ${h.winA}, ${name(c)} ${h.winB}`}
+                        >
+                          {h.winA}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
+      </section>
     </div>
   );
 }
-

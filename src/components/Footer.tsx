@@ -1,67 +1,26 @@
 'use client';
 
-import { getTotalWeeks, getPlayers } from '@/utils/dataUtils';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { SEASON_WEEKS, WEEKS, managers } from '@/utils/league';
 
-const Footer = () => {
-  const { t } = useLanguage();
-  const totalWeeks = getTotalWeeks();
-  const totalPlayers = getPlayers().length;
-  
+export default function Footer() {
+  const { t, tx } = useLanguage();
+  const [local, setLocal] = useState(false);
+  useEffect(() => setLocal(window.location.hostname === 'localhost'), []);
   return (
-    <footer className="bg-white dark:bg-dark-card border-t border-gray-200 dark:border-gray-800 mt-auto">
-      <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
-          {/* About */}
-          <div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-3">
-              {t('footer.about')}
-            </h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {t('footer.description')}
-            </p>
-          </div>
-
-          {/* Quick Links */}
-          <div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-3">
-              {t('footer.quickLinks')}
-            </h3>
-            <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-              <li>
-                <a href="/" className="hover:text-purple-600 transition-colors">{t('footer.home')}</a>
-              </li>
-              <li>
-                <a href="/rankings" className="hover:text-purple-600 transition-colors">{t('footer.rankings')}</a>
-              </li>
-              <li>
-                <a href="/weekly" className="hover:text-purple-600 transition-colors">{t('footer.weekly')}</a>
-              </li>
-              <li>
-                <a href="/stats" className="hover:text-purple-600 transition-colors">{t('footer.stats')}</a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Info */}
-          <div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-3">
-              {t('footer.seasonInfo')}
-            </h3>
-            <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-              <li>{t('footer.currentSeason')}</li>
-              <li>{t('footer.totalWeeks')}: {totalWeeks}</li>
-              <li>{t('footer.activePlayers')}: {totalPlayers}</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-gray-200 dark:border-gray-800 text-center text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-          <p>&copy; {new Date().getFullYear()} {t('site.fullName')}. {t('footer.rights')}.</p>
-        </div>
+    <footer className="border-t border-line mt-8">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-6 flex flex-wrap justify-between gap-2 text-sm text-mute">
+        <span>The Final Race, {t('home.season')}</span>
+        {local && <Link href="/admin" className="font-semibold text-lime">{tx('لوحة الإدارة', 'Admin')}</Link>}
+        <span>
+          {tx(
+            `${managers.length} لاعبين، الجولة ${WEEKS} من ${SEASON_WEEKS}`,
+            `${managers.length} managers, gameweek ${WEEKS} of ${SEASON_WEEKS}`
+          )}
+        </span>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}

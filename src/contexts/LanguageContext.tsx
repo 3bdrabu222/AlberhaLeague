@@ -8,6 +8,8 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: string) => string;
+  /** Inline bilingual text: tx(arabic, english) */
+  tx: (ar: string, en: string) => string;
   translatePlayerName: (name: string) => string;
   translateTeamName: (teamName: string) => string;
   translateChipName: (chipName: string) => string;
@@ -59,6 +61,8 @@ export const LanguageProvider = ({ children }: LanguageProviderProps) => {
     return translations[language][key] || key;
   };
 
+  const tx = (ar: string, en: string) => (language === 'ar' ? ar : en);
+
   // Helper function to translate player names
   const translatePlayerName = (name: string): string => {
     const key = `player.name.${name.toLowerCase().replace(/\s+/g, '-').replace(/'/g, '')}`;
@@ -84,7 +88,7 @@ export const LanguageProvider = ({ children }: LanguageProviderProps) => {
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, translatePlayerName, translateTeamName, translateChipName }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, tx, translatePlayerName, translateTeamName, translateChipName }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -342,7 +346,6 @@ const translations: Record<Language, Record<string, string>> = {
     'player.name.saad-saleh': 'سعد صالح',
     'player.name.abdurabu-saleh': 'عبدربه صالح',
     'player.name.ahmed-mosab': 'احمد مصعب',
-    'player.name.hakim-ebrahim': 'حكيم ابراهيم',
     
     // Team Names
     'team.name.سنقر-لا-تسرق': 'سنقر لا تسرق',
@@ -352,7 +355,6 @@ const translations: Record<Language, Record<string, string>> = {
     'team.name.aa12': 'AA12',
     'team.name.the-red-team': 'The Red Team',
     'team.name.leoahmed': 'LeoAhmed',
-    'team.name.ibb-city': 'IBB CITY',
     
     // Site Name
     'site.name': 'The Final Race',
@@ -608,7 +610,6 @@ const translations: Record<Language, Record<string, string>> = {
     'player.name.saad-saleh': 'Saad Saleh',
     'player.name.abdurabu-saleh': 'Abdurabu Saleh',
     'player.name.ahmed-mosab': 'Ahmed Mosab',
-    'player.name.hakim-ebrahim': 'Hakim Ebrahim',
     
     // Team Names (English)
     'team.name.سنقر-لا-تسرق': 'سنقر لا تسرق',
@@ -618,7 +619,6 @@ const translations: Record<Language, Record<string, string>> = {
     'team.name.aa12': 'AA12',
     'team.name.the-red-team': 'The Red Team',
     'team.name.leoahmed': 'LeoAhmed',
-    'team.name.ibb-city': 'IBB CITY',
     
     // Site Name
     'site.name': 'The Final Race',

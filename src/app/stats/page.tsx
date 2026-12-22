@@ -1,160 +1,147 @@
 'use client';
 
-import { getLeagueStats, getPlayers, getTotalWeeks } from '@/utils/dataUtils';
-import LeagueChart from '@/components/LeagueChart';
-import PerformanceHeatMap from '@/components/PerformanceHeatMap';
-import TrendAnalysis from '@/components/TrendAnalysis';
-import PerformancePrediction from '@/components/PerformancePrediction';
+import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { ChipTag } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import WhatIf from '@/components/WhatIf';
+import { squadSeason } from '@/utils/squads';
+import { Manager, chipPlays, getManager, managers, odds, pct, weekAvg, weeks } from '@/utils/league';
+
+const signed = (n: number) => `${Math.round(n) > 0 ? '+' : ''}${Math.round(n)}`;
+
+/** Shade by distance from that week's average, so easy weeks don't flatter anyone. */
+const heat = (d: number) => {
+  const strength = Math.min(1, Math.abs(d) / 25) * 0.75;
+  return { backgroundColor: `rgb(var(--${d >= 0 ? 'up' : 'down'}) / ${strength.toFixed(2)})` };
+};
 
 export default function Stats() {
-  const { t, translatePlayerName } = useLanguage();
-  const leagueStats = getLeagueStats();
-  const players = getPlayers();
-  const totalWeeks = getTotalWeeks();
+  const { tx, translatePlayerName } = useLanguage();
+  const name = (m: Manager) => translatePlayerName(m.player.name);
+  const th = 'py-3 px-3 text-xs sm:text-sm font-semibold text-mute whitespace-nowrap';
+  const td = 'px-3 py-2 text-center';
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-1 sm:mb-2">{t('stats.title')}</h1>
-        <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-          {t('stats.subtitle')}
+    <div className="space-y-6">
+      <h1 className="title-page">{tx('الأرقام', 'The numbers')}</h1>
+
+      <section className="card">
+        <h2 className="title">{tx('خريطة الموسم', 'Season heat map')}</h2>
+        <p className="text-sm text-mute mb-4">
+          {tx('نقاط كل جولة بعد الخصم. الأخضر فوق متوسط الجولة والأحمر تحته، وكلما غمق اللون زاد الفارق.', 'Points after hits. Green beat that week’s average, red fell short; stronger colour means a bigger gap.')}
         </p>
-      </div>
-
-      {/* Key Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="card bg-gradient-to-br from-yellow-400 to-yellow-600 text-white">
-          <div className="text-sm opacity-90 mb-2">{t('stats.highestWeek')}</div>
-          <div className="text-3xl font-bold mb-1">{leagueStats.highestScoringWeek.points}</div>
-          <div className="text-sm opacity-80">
-            {translatePlayerName(leagueStats.highestScoringWeek.player)} - {t('player.week')} {leagueStats.highestScoringWeek.week}
-          </div>
-        </div>
-
-        <div className="card bg-gradient-to-br from-blue-400 to-blue-600 text-white">
-          <div className="text-sm opacity-90 mb-2">{t('stats.mostWins')}</div>
-          <div className="text-3xl font-bold mb-1">{leagueStats.mostWeeklyWins.wins}</div>
-          <div className="text-sm opacity-80">
-            {translatePlayerName(leagueStats.mostWeeklyWins.player)}
-          </div>
-        </div>
-
-        <div className="card bg-gradient-to-br from-green-400 to-green-600 text-white">
-          <div className="text-sm opacity-90 mb-2">{t('stats.mostConsistent')}</div>
-          <div className="text-3xl font-bold mb-1">
-            {leagueStats.mostConsistent.consistency.toFixed(1)}
-          </div>
-          <div className="text-sm opacity-80">
-            {translatePlayerName(leagueStats.mostConsistent.player)}
-          </div>
-        </div>
-
-        <div className="card bg-gradient-to-br from-purple-400 to-purple-600 text-white">
-          <div className="text-sm opacity-90 mb-2">{t('stats.avgWeekly')}</div>
-          <div className="text-3xl font-bold mb-1">
-            {leagueStats.averageWeeklyScore.toFixed(1)}
-          </div>
-          <div className="text-sm opacity-80">
-            {t('stats.acrossAll')}
-          </div>
-        </div>
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-6">
-        {/* Top Players Chart */}
-        <div className="card">
-          <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t('stats.top10')}</h2>
-          <div className="w-full overflow-x-auto">
-            <LeagueChart players={players.slice(0, 10)} />
-          </div>
-        </div>
-      </div>
-
-      {/* Detailed Stats Table */}
-      <div className="card overflow-hidden p-0 sm:p-4 md:p-6">
-        <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 px-4 sm:px-0 pt-4 sm:pt-0">{t('stats.detailedStats')}</h2>
-        <div className="overflow-x-auto -mx-4 sm:mx-0">
-          <div className="inline-block min-w-full align-middle">
-            <table className="w-full">
-              <thead>
-                <tr className="table-header">
-                  <th className="px-2 sm:px-4 py-3 sm:py-4 text-center text-xs sm:text-sm">{t('rankings.rank')}</th>
-                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-end text-xs sm:text-sm">{t('stats.player')}</th>
-                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-center text-xs sm:text-sm">{t('stats.total')}</th>
-                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-center text-xs sm:text-sm hidden sm:table-cell">{t('stats.avgWeek')}</th>
-                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-center text-xs sm:text-sm">{t('stats.performance')}</th>
+        <div className="overflow-x-auto">
+          <table className="w-full border-separate border-spacing-[2px]">
+            <thead>
+              <tr>
+                <td />
+                {weeks.map((_, i) => <th key={i} className="num !table-cell text-sm text-mute text-center">{i + 1}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {managers.map((m) => (
+                <tr key={m.player.id}>
+                  <th className="sticky start-0 bg-panel text-start text-xs sm:text-sm font-semibold pe-2 min-w-[5.5rem] z-10">{name(m)}</th>
+                  {m.entries.map((e, i) => (
+                    <td key={i} style={e ? heat(e.net - weekAvg[i]) : undefined} className="h-10 min-w-[2.25rem] rounded text-center font-score font-semibold text-lg">
+                      {e ? e.net : '–'}
+                    </td>
+                  ))}
                 </tr>
-              </thead>
-              <tbody>
-                {players.map((player, index) => {
-                  const avgPerWeek = (player.totalPoints / totalWeeks).toFixed(1);
-                  const performance = player.totalPoints >= 700 ? t('stats.excellent') :
-                                    player.totalPoints >= 650 ? t('stats.good') :
-                                    player.totalPoints >= 600 ? t('stats.averagePerf') : t('stats.belowAvg');
-                  const performanceColor = player.totalPoints >= 700 ? 'text-green-500' :
-                                         player.totalPoints >= 650 ? 'text-blue-500' :
-                                         player.totalPoints >= 600 ? 'text-yellow-500' : 'text-red-500';
-                  
-                  return (
-                    <tr key={player.id} className="table-row">
-                      <td className="px-2 sm:px-4 py-3 sm:py-4 text-center">
-                        <PlayerAvatar player={player} size="md" showRank rank={index + 1} className="mx-auto" />
-                      </td>
-                      <td className="px-3 sm:px-6 py-3 sm:py-4 text-end">
-                        <div className="font-semibold text-sm sm:text-base md:text-lg truncate max-w-[120px] sm:max-w-none">{translatePlayerName(player.name)}</div>
-                        <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 sm:hidden mt-1">
-                          {t('stats.avgWeek')}: {avgPerWeek}
-                        </div>
-                      </td>
-                      <td className="px-3 sm:px-6 py-3 sm:py-4 text-center">
-                        <span className="text-lg sm:text-xl font-bold text-purple-600">{player.totalPoints}</span>
-                      </td>
-                      <td className="px-3 sm:px-6 py-3 sm:py-4 text-center font-semibold hidden sm:table-cell">{avgPerWeek}</td>
-                      <td className="px-3 sm:px-6 py-3 sm:py-4 text-center">
-                        <span className={`font-semibold text-xs sm:text-sm ${performanceColor}`}>
-                          {performance}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+              ))}
+              <tr>
+                <th className="sticky start-0 bg-panel text-start text-xs sm:text-sm text-mute font-semibold z-10">{tx('المتوسط', 'Average')}</th>
+                {weekAvg.map((a, i) => <td key={i} className="h-10 text-center font-score text-lg text-mute">{Math.round(a)}</td>)}
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
+      </section>
 
-      {/* Additional Insights */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="card bg-gray-50 dark:bg-dark-hover">
-          <h3 className="font-semibold mb-2">{t('stats.totalPlayersLabel')}</h3>
-          <div className="text-3xl font-bold text-purple-600">{players.length}</div>
+      <WhatIf />
+
+      <section className="card !p-0 overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-line">
+            <tr>
+              <th className={`${th} text-start`}>{tx('اللاعب', 'Manager')}</th>
+              <th className={th}>{tx('المتوسط', 'Average')}</th>
+              <th className={th}>{tx('آخر 5', 'Last 5')}</th>
+              <th className={th}>{tx('الأعلى', 'Best')}</th>
+              <th className={th}>{tx('الأدنى', 'Worst')}</th>
+              <th className={th}>{tx('فوز', 'Wins')}</th>
+              <th className={th}>{tx('الأخير', 'Last')}</th>
+              <th className={th}>{tx('خصومات', 'Hits')}</th>
+              <th className={th}>{tx('فرصة اللقب', 'Title odds')}</th>
+              <th className={th}>{tx('خطر المركز الأخير', 'Last-place risk')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {managers.map((m) => (
+              <tr key={m.player.id} className="border-b border-line last:border-0">
+                <td className="px-3 py-2">
+                  <Link href={`/player/${m.player.id}`} className="flex items-center gap-2 font-semibold text-sm whitespace-nowrap hover:text-lime">
+                    <PlayerAvatar player={m.player} size="xs" />{name(m)}
+                  </Link>
+                </td>
+                {[
+                  m.avg.toFixed(1), m.form.toFixed(1), m.best, m.worst, m.wins, m.spoons,
+                  m.hits ? `-${m.hits}` : 0, pct(odds[m.player.id].title), pct(odds[m.player.id].last),
+                ].map((v, i) => <td key={i} className={td}><span className="num text-xl">{v}</span></td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="card">
+        <h2 className="title">{tx('الكباتن والدكة', 'Captains and benches')}</h2>
+        <p className="text-sm text-mute mb-4">{tx('نقاط الكابتن بعد المضاعفة، والنقاط الضائعة على الدكة طوال الموسم.', 'Captain points after the multiplier, and points left on the bench all season.')}</p>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="border-b border-line">
+              <tr>
+                <th className={`${th} text-start`}>{tx('اللاعب', 'Manager')}</th>
+                <th className={th}>{tx('نقاط الكابتن', 'Captain points')}</th>
+                <th className={th}>{tx('ضاع على الدكة', 'Left on bench')}</th>
+                <th className={th}>{tx('كابتنه المفضل', 'Go-to captain')}</th>
+                <th className={th}>{tx('أفضل كابتن', 'Best captain')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...squadSeason].sort((a, b) => b.captainPoints - a.captainPoints).map((s) => (
+                <tr key={s.id} className="border-b border-line last:border-0 text-sm">
+                  <td className="px-3 py-2 font-semibold whitespace-nowrap">{name(getManager(s.id)!)}</td>
+                  <td className={td}><span className="num text-xl text-lime">{s.captainPoints}</span></td>
+                  <td className={td}><span className="num text-xl text-down">{s.benchPoints}</span></td>
+                  <td className={`${td} whitespace-nowrap`}>{s.favourite && <>{s.favourite.name} <span className="num text-mute">×{s.favourite.times}</span></>}</td>
+                  <td className={`${td} whitespace-nowrap`}>{s.bestCaptain && <>{s.bestCaptain.name} <span className="num text-lg">{s.bestCaptain.points}</span> <span className="text-mute">{tx('ج', 'GW')}{s.bestCaptain.week}</span></>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="card bg-gray-50 dark:bg-dark-hover">
-          <h3 className="font-semibold mb-2">{t('stats.totalPointsScored')}</h3>
-          <div className="text-3xl font-bold text-purple-600">
-            {players.reduce((sum, p) => sum + p.totalPoints, 0)}
-          </div>
-        </div>
-        <div className="card bg-gray-50 dark:bg-dark-hover">
-          <h3 className="font-semibold mb-2">{t('stats.pointSpread')}</h3>
-          <div className="text-3xl font-bold text-purple-600">
-            {players[0]?.totalPoints - players[players.length - 1]?.totalPoints}
-          </div>
-        </div>
-      </div>
+      </section>
 
-      {/* Performance Heat Map */}
-      <PerformanceHeatMap maxPlayers={players.length} />
-
-      {/* Trend Analysis */}
-      <TrendAnalysis maxPlayers={players.length} />
-
-      {/* Performance Prediction */}
-      <PerformancePrediction maxPlayers={players.length} />
+      <section className="card">
+        <h2 className="title">{tx('من استفاد من خواصه؟', 'Whose chips paid off?')}</h2>
+        <p className="text-sm text-mute mb-4">{tx('نقاط جولة الخاصية مقارنة بمتوسط الجولة نفسها.', 'Points in the chip week against that week’s average.')}</p>
+        <ol className="grid md:grid-cols-2 gap-x-8">
+          {chipPlays.map((c) => {
+            const m = getManager(c.id)!;
+            return (
+              <li key={`${c.id}-${c.week}`} className="flex items-center gap-2 py-2 border-b border-line text-sm">
+                <PlayerAvatar player={m.player} size="xs" />
+                <span className="flex-1 font-semibold">{name(m)}</span>
+                <ChipTag chip={c.chip} />
+                <span className="text-mute whitespace-nowrap">{tx('ج', 'GW')}{c.week}</span>
+                <span className={`num text-xl w-10 text-end ${c.gain >= 0 ? 'text-up' : 'text-down'}`}>{signed(c.gain)}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
     </div>
   );
 }

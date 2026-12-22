@@ -1,84 +1,43 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Player } from '@/types';
+import { useLanguage } from '@/contexts/LanguageContext';
 
-interface PlayerAvatarProps {
+const SIZES = { xs: 'w-8 h-8 text-sm', sm: 'w-10 h-10 text-base', md: 'w-14 h-14 text-xl', lg: 'w-20 h-20 text-3xl', xl: 'w-28 h-28 text-5xl' };
+
+interface Props {
   player: Player;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
-  showRank?: boolean;
-  rank?: number;
+  size?: keyof typeof SIZES;
   className?: string;
 }
 
-const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ 
-  player, 
-  size = 'md', 
-  showRank = false,
-  rank,
-  className = '' 
-}) => {
-  const [imageError, setImageError] = useState(false);
-  const [triedPng, setTriedPng] = useState(false);
+/** Photo from /public/players/player-{id}.jpg or .png, else the first letter of the name. */
+export default function PlayerAvatar({ player, size = 'sm', className = '' }: Props) {
+  const { translatePlayerName } = useLanguage();
+  const [attempt, setAttempt] = useState(0);
+  const img = useRef<HTMLImageElement>(null);
 
-  const sizeClasses = {
-    sm: 'w-10 h-10',
-    md: 'w-14 h-14',
-    lg: 'w-16 h-16',
-    xl: 'w-24 h-24',
-  };
-
-  const textSizes = {
-    sm: 'text-xs',
-    md: 'text-sm',
-    lg: 'text-base',
-    xl: 'text-xl',
-  };
-
-  const imagePath = triedPng 
-    ? `/players/player-${player.id}.png`
-    : `/players/player-${player.id}.jpg`;
-
-  const handleImageError = () => {
-    if (!triedPng) {
-      setTriedPng(true);
-    } else {
-      setImageError(true);
-    }
-  };
+  // A photo can fail before React attaches onError, so check once on mount too.
+  useEffect(() => {
+    if (img.current?.complete && img.current.naturalWidth === 0) setAttempt(attempt + 1);
+  }, [attempt]);
 
   return (
-    <div className={`relative ${sizeClasses[size]} ${className}`}>
-      {/* Player Image */}
-      <div className="relative w-full h-full rounded-full overflow-hidden border-2 border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800">
-        {!imageError ? (
-          <img
-            src={imagePath}
-            alt={player.name}
-            className="w-full h-full object-cover"
-            onError={handleImageError}
-          />
-        ) : (
-          <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-400 to-pink-400 text-white font-bold ${textSizes[size]}`}>
-            {player.name.charAt(0).toUpperCase()}
-          </div>
-        )}
-      </div>
-      
-      {/* Rank Badge */}
-      {showRank && rank !== undefined && (
-        <div className={`absolute -bottom-1 -right-1 rounded-full flex items-center justify-center font-bold border-2 border-white dark:border-gray-800 ${
-          rank === 1 ? 'bg-yellow-400 text-yellow-900' :
-          rank === 2 ? 'bg-gray-300 text-gray-700' :
-          rank === 3 ? 'bg-orange-400 text-orange-900' :
-          'bg-purple-600 text-white'
-        } ${size === 'sm' ? 'w-6 h-6 text-xs' : size === 'md' ? 'w-7 h-7 text-sm' : 'w-8 h-8 text-base'}`}>
-          {rank}
-        </div>
+    <span className={`shrink-0 inline-flex items-center justify-center rounded-full overflow-hidden bg-raise border-2 border-line ${SIZES[size]} ${className}`}>
+      {attempt < 2 ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={img}
+          key={attempt}
+          src={`/players/player-${player.id}.${attempt === 0 ? 'jpg' : 'png'}`}
+          alt=""
+          className="w-full h-full object-cover"
+          onError={() => setAttempt(attempt + 1)}
+        />
+      ) : (
+        <span className="font-display leading-none text-[0.8em]">{translatePlayerName(player.name).split(' ').slice(0, 2).map((w) => w.charAt(0)).join(' ')}</span>
       )}
-    </div>
+    </span>
   );
-};
-
-export default PlayerAvatar;
-
+}

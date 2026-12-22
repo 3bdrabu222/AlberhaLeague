@@ -1,6 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { fetchWeek, syncSquads } from '../../../../scripts/syncSquads';
+
+/** Lineups are a bonus: if the FPL site is down, the gameweek is still saved. */
+const refreshLineups = async () => {
+  try {
+    await syncSquads();
+    return 'Lineups refreshed.';
+  } catch (error) {
+    console.error('Lineup sync failed:', error);
+    return 'Lineups could not be refreshed; run "npm run sync" later.';
+  }
+};
+
+/** The official numbers for ?week=N, used to fill the admin form. */
+export async function GET(request: NextRequest) {
+  try {
+    return NextResponse.json(await fetchWeek(Number(request.nextUrl.searchParams.get('week'))));
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unknown error' }, { status: 502 });
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,6 +34,12 @@ export async function POST(request: NextRequest) {
 
     const playersData = JSON.parse(fs.readFileSync(playersPath, 'utf8'));
     const weeksData = JSON.parse(fs.readFileSync(weeksPath, 'utf8'));
+
+    // Weeks line up with official gameweek numbers, so they are added and removed only at the end.
+    const lastWeek = Object.keys(weeksData).length;
+    if ((action === 'add' && week !== lastWeek + 1) || (action === 'delete' && week !== lastWeek)) {
+      return NextResponse.json({ error: `The last saved gameweek is ${lastWeek}. Reload the page.` }, { status: 409 });
+    }
 
     if (action === 'add') {
       // Add new gameweek
@@ -39,7 +66,7 @@ export async function POST(request: NextRequest) {
       fs.writeFileSync(weeksPath, JSON.stringify(weeksData, null, 2));
 
       return NextResponse.json({ 
-        message: `Gameweek ${week} added successfully! Rankings updated.`,
+        message: `Gameweek ${week} added successfully! Rankings updated. ${await refreshLineups()}`,
         success: true 
       });
 
@@ -82,7 +109,7 @@ export async function POST(request: NextRequest) {
       fs.writeFileSync(weeksPath, JSON.stringify(weeksData, null, 2));
 
       return NextResponse.json({ 
-        message: `Gameweek ${week} updated successfully! Rankings updated.`,
+        message: `Gameweek ${week} updated successfully! Rankings updated. ${await refreshLineups()}`,
         success: true 
       });
 
@@ -108,19 +135,6 @@ export async function POST(request: NextRequest) {
       // Delete the week
       delete weeksData[weekKey];
 
-      // Renumber remaining weeks if not the last week
-      const totalWeeks = Object.keys(weeksData).length;
-      if (week <= totalWeeks) {
-        // Shift all weeks after the deleted one
-        for (let i = week; i <= totalWeeks; i++) {
-          const nextWeekKey = `week${i + 1}`;
-          if (weeksData[nextWeekKey]) {
-            weeksData[`week${i}`] = weeksData[nextWeekKey];
-            delete weeksData[nextWeekKey];
-          }
-        }
-      }
-
       // Re-sort players by total points
       playersData.players.sort((a: any, b: any) => b.totalPoints - a.totalPoints);
 
@@ -129,7 +143,7 @@ export async function POST(request: NextRequest) {
       fs.writeFileSync(weeksPath, JSON.stringify(weeksData, null, 2));
 
       return NextResponse.json({ 
-        message: `Gameweek ${week} deleted successfully! All subsequent weeks have been renumbered.`,
+        message: `Gameweek ${week} deleted successfully!`,
         success: true 
       });
     }

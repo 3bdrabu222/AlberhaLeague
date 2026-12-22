@@ -1,0 +1,119 @@
+/*
+ * Pulls every manager's lineup, captain, bench and player points from the official
+ * Fantasy Premier League site into src/data/squads.json.
+ *
+ * Runs by itself when a gameweek is saved in the admin page, or by hand: npm run sync
+ * Gameweeks the Premier League has finalised are never downloaded twice.
+ */
+const fs = require('fs');
+const path = require('path');
+
+const API = 'https://fantasy.premierleague.com/api/';
+
+async function get(url) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(API + url, {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.status === 404) return null; // no team that gameweek
+      if (!res.ok) throw new Error(`FPL answered ${res.status} for ${url}`);
+      return await res.json();
+    } catch (error) {
+      if (attempt === 3) throw error;
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+    }
+  }
+}
+
+/** Runs jobs a few at a time so we stay polite to the FPL servers. */
+async function pool(jobs, size = 6) {
+  const queue = [...jobs];
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (queue.length) await queue.shift()();
+  }));
+}
+
+async function syncSquads(root = process.cwd()) {
+  const file = path.join(root, 'src/data/squads.json');
+  const entries = JSON.parse(fs.readFileSync(path.join(root, 'src/data/fplTeams.json'), 'utf8'));
+  const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { players: {}, weeks: {} };
+
+  const boot = await get('bootstrap-static/');
+  if (!boot) throw new Error('FPL data is unavailable');
+  const club = Object.fromEntries(boot.teams.map((t) => [t.id, t.short_name]));
+  const info = Object.fromEntries(boot.elements.map((e) => [e.id, e]));
+  const weeks = { ...old.weeks };
+  const todo = boot.events.filter(
+    (e) => (e.finished || e.is_current) && !(weeks[e.id] && weeks[e.id].final)
+  );
+
+  await pool(todo.flatMap((event) => {
+    const week = { final: Boolean(event.finished && event.data_checked), teams: {} };
+    weeks[event.id] = week;
+    const live = get(`event/${event.id}/live/`);
+    live.catch(() => {}); // reported by the jobs awaiting it
+    return Object.entries(entries).map(([managerId, entryId]) => async () => {
+      const [data, scores] = await Promise.all([get(`entry/${entryId}/event/${event.id}/picks/`), live]);
+      if (!data || !scores) return;
+      const points = Object.fromEntries(scores.elements.map((e) => [e.id, e.stats.total_points]));
+      week.teams[managerId] = {
+        // [player, multiplier, 1 = captain / 2 = vice, points before multiplier]
+        picks: data.picks
+          .sort((a, b) => a.position - b.position)
+          .map((p) => [p.element, p.multiplier, p.is_captain ? 1 : p.is_vice_captain ? 2 : 0, points[p.element] ?? 0]),
+        subs: data.automatic_subs.map((s) => [s.element_in, s.element_out]),
+        points: data.entry_history.points,
+        cost: data.entry_history.event_transfers_cost,
+        bench: data.entry_history.points_on_bench,
+        value: data.entry_history.value,
+        rank: data.entry_history.overall_rank,
+      };
+    });
+  }));
+
+  const players = { ...old.players };
+  Object.values(weeks).forEach((w) => Object.values(w.teams).forEach((t) => t.picks.forEach(([id]) => {
+    const e = info[id];
+    // Keep the club a player was first seen with; only fill in newcomers.
+    if (e && !players[id]) players[id] = { name: e.web_name, club: club[e.team], pos: e.element_type };
+  })));
+
+  fs.writeFileSync(file, JSON.stringify({ players, weeks }));
+  return todo.map((e) => e.id);
+}
+
+const CHIP = { wildcard: 'Wildcard', bboost: 'Bench Boost', freehit: 'Free Hit', '3xc': 'Triple Captain' };
+
+/** Points, chip and transfer hit of every manager for one gameweek, for the admin form. */
+async function fetchWeek(week, root = process.cwd()) {
+  const entries = JSON.parse(fs.readFileSync(path.join(root, 'src/data/fplTeams.json'), 'utf8'));
+  const boot = await get('bootstrap-static/');
+  const event = boot && boot.events.find((e) => e.id === week);
+  if (!event) throw new Error(`Gameweek ${week} does not exist`);
+  if (!event.finished && !event.is_current) return { status: 'upcoming', deadline: event.deadline_time, rows: [] };
+
+  const rows = await Promise.all(Object.entries(entries).map(async ([id, entry]) => {
+    const data = await get(`entry/${entry}/event/${week}/picks/`);
+    return data && {
+      playerId: Number(id),
+      points: data.entry_history.points,
+      negatives: -data.entry_history.event_transfers_cost || 0,
+      property: CHIP[data.active_chip] || 'None',
+    };
+  }));
+  return { status: event.finished && event.data_checked ? 'final' : 'live', rows: rows.filter(Boolean) };
+}
+
+module.exports = { syncSquads, fetchWeek };
+
+if (require.main === module) {
+  syncSquads()
+    .then((done) => console.log(done.length ? `Lineups updated for gameweeks: ${done.join(', ')}` : 'Lineups already up to date'))
+    .catch((error) => {
+      console.error(`Could not update lineups: ${error.message}`);
+      process.exitCode = 1;
+    });
+}

@@ -51,14 +51,6 @@
   ],
   "week2": [
     {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 111,
-      "property": "None",
-      "negatives": 0
-    },
-    {
       "playerId": 6,
       "playerName": "Abdurabu Saleh",
       "teamName": "The Red Team",
@@ -165,14 +157,6 @@
       "negatives": 0
     },
     {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 52,
-      "property": "Triple Captain",
-      "negatives": 0
-    },
-    {
       "playerId": 3,
       "playerName": "Saad Saleh",
       "teamName": "1st of His Name",
@@ -204,14 +188,6 @@
       "teamName": "AA12",
       "points": 90,
       "property": "Wildcard",
-      "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 88,
-      "property": "None",
       "negatives": 0
     },
     {
@@ -297,14 +273,6 @@
       "negatives": 0
     },
     {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 46,
-      "property": "None",
-      "negatives": 0
-    },
-    {
       "playerId": 4,
       "playerName": "Ahmed Salah",
       "teamName": "The dark passenger",
@@ -353,14 +321,6 @@
       "points": 70,
       "property": "None",
       "negatives": -8
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 54,
-      "property": "None",
-      "negatives": 0
     },
     {
       "playerId": 3,
@@ -418,14 +378,6 @@
       "teamName": "سنقر لا تسرق",
       "points": 75,
       "property": "None",
-      "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 74,
-      "property": "Wildcard",
       "negatives": 0
     },
     {
@@ -495,14 +447,6 @@
       "negatives": 0
     },
     {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 36,
-      "property": "None",
-      "negatives": 0
-    },
-    {
       "playerId": 5,
       "playerName": "Ayman Mohammed",
       "teamName": "AA12",
@@ -558,14 +502,6 @@
       "teamName": "SecretDoor",
       "points": 62,
       "property": "Free Hit",
-      "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 49,
-      "property": "None",
       "negatives": 0
     },
     {
@@ -627,14 +563,6 @@
       "negatives": 0
     },
     {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 55,
-      "property": "None",
-      "negatives": 0
-    },
-    {
       "playerId": 2,
       "playerName": "Osama Mohammed",
       "teamName": "SecretDoor",
@@ -673,14 +601,6 @@
       "playerName": "Ahmed Mosab",
       "teamName": "LeoAhmed",
       "points": 36,
-      "property": "None",
-      "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 34,
       "property": "None",
       "negatives": 0
     },
@@ -759,14 +679,6 @@
       "negatives": -4
     },
     {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 42,
-      "property": "None",
-      "negatives": 0
-    },
-    {
       "playerId": 4,
       "playerName": "Ahmed Salah",
       "teamName": "The dark passenger",
@@ -831,14 +743,6 @@
       "points": 38,
       "property": "None",
       "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 0,
-      "property": "None",
-      "negatives": 0
     }
   ],
   "week14": [
@@ -895,14 +799,6 @@
       "playerName": "Ahmed Salah",
       "teamName": "The dark passenger",
       "points": 33,
-      "property": "None",
-      "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 0,
       "property": "None",
       "negatives": 0
     }
@@ -963,14 +859,6 @@
       "points": 53,
       "property": "Bench Boost",
       "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 0,
-      "property": "None",
-      "negatives": 0
     }
   ],
   "week16": [
@@ -1027,14 +915,6 @@
       "playerName": "Ahmed Mosab",
       "teamName": "LeoAhmed",
       "points": 51,
-      "property": "None",
-      "negatives": 0
-    },
-    {
-      "playerId": 8,
-      "playerName": "Hakim Ebrahim",
-      "teamName": "IBB CITY",
-      "points": 0,
       "property": "None",
       "negatives": 0
     }

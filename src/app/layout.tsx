@@ -1,49 +1,41 @@
-import type { Metadata } from 'next';
-import { Inter, Cairo } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Barlow_Condensed, IBM_Plex_Sans_Arabic, Lalezar } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 
-const inter = Inter({ subsets: ['latin'] });
-const cairo = Cairo({ subsets: ['arabic', 'latin'] });
+const body = IBM_Plex_Sans_Arabic({ subsets: ['arabic', 'latin'], weight: ['400', '600', '700'], variable: '--font-body' });
+const display = Lalezar({ subsets: ['arabic', 'latin'], weight: '400', variable: '--font-display' });
+const score = Barlow_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-score' });
 
 export const metadata: Metadata = {
   title: 'The Final Race',
-  description: 'Fantasy football league tracking weekly performances and season achievements',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 5,
-    userScalable: true,
-  },
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0F1419' },
-  ],
+  description: 'سباق الفانتزي بين الأصحاب: الترتيب والألقاب والمواجهات جولة بجولة',
   manifest: '/manifest.json',
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'The Final Race',
-  },
+  appleWebApp: { capable: true, statusBarStyle: 'black', title: 'The Final Race' },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#06120C',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
-      <body className={`${cairo.className} min-h-screen flex flex-col bg-gray-50 dark:bg-dark-bg`}>
+    <html
+      lang="ar"
+      dir="rtl"
+      className={`dark ${body.variable} ${display.variable} ${score.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen flex flex-col pb-16 md:pb-0">
         <LanguageProvider>
           <ThemeProvider>
             <Header />
-            <main className="flex-1 container mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 md:py-8 max-w-7xl">
-              {children}
-            </main>
+            <main className="flex-1 w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 max-w-6xl">{children}</main>
             <Footer />
           </ThemeProvider>
         </LanguageProvider>

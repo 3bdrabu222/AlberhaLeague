@@ -1,111 +1,77 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { searchPlayers } from '@/utils/dataUtils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Move } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import PositionChart from '@/components/PositionChart';
+import { WEEKS, managers, movement } from '@/utils/league';
+
+const formTone = (rank: number) =>
+  rank === 1 ? 'bg-lime text-on-lime' : rank <= 3 ? 'bg-raise text-ink' : 'text-mute';
 
 export default function Rankings() {
-  const { t, translatePlayerName, translateTeamName } = useLanguage();
-  const [searchQuery, setSearchQuery] = useState('');
-  const players = searchPlayers(searchQuery);
+  const { tx, translatePlayerName, translateTeamName } = useLanguage();
+  const th = 'py-3 px-2 text-xs sm:text-sm font-semibold text-mute';
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4">
-        <div className="w-full md:w-auto">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-1 sm:mb-2">{t('rankings.title')}</h1>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
-            {t('rankings.subtitle')}
-          </p>
-        </div>
-        <div className="w-full md:w-auto">
-          <input
-            type="text"
-            placeholder={t('rankings.search')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="input-field w-full md:min-w-[250px] lg:min-w-[300px]"
-          />
-        </div>
-      </div>
+    <div className="space-y-6">
+      <h1 className="title-page">{tx(`الترتيب بعد الجولة ${WEEKS}`, `Table after gameweek ${WEEKS}`)}</h1>
 
-      <div className="card overflow-hidden p-0 sm:p-4 md:p-6">
-        <div className="overflow-x-auto -mx-4 sm:mx-0">
-          <div className="inline-block min-w-full align-middle">
-            <table className="w-full">
-              <thead>
-                <tr className="table-header">
-                  <th className="px-2 sm:px-3 md:px-4 py-2.5 sm:py-3 md:py-4 text-center text-xs sm:text-sm">{t('rankings.rank')}</th>
-                  <th className="px-2.5 sm:px-4 md:px-6 py-2.5 sm:py-3 md:py-4 text-end text-xs sm:text-sm">{t('rankings.manager')}</th>
-                  <th className="px-2.5 sm:px-4 md:px-6 py-2.5 sm:py-3 md:py-4 text-center text-xs hidden md:table-cell">{t('rankings.teamName')}</th>
-                  <th className="px-2.5 sm:px-4 md:px-6 py-2.5 sm:py-3 md:py-4 text-center text-xs sm:text-sm">{t('rankings.overallPoints')}</th>
-                  <th className="px-2 sm:px-3 md:px-4 py-2.5 sm:py-3 md:py-4 text-center text-xs">{t('rankings.actions')}</th>
+      <section className="card !p-0 overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-line">
+            <tr>
+              <th className={`${th} w-14`}>#</th>
+              <th className={`${th} text-start`}>{tx('اللاعب', 'Manager')}</th>
+              <th className={`${th} hidden md:table-cell`}>{tx('مركزه في آخر 5 جولات', 'Finish in last 5 weeks')}</th>
+              <th className={th}>{tx('الجولة', 'GW')}</th>
+              <th className={`${th} hidden sm:table-cell`}>{tx('الفارق', 'Gap')}</th>
+              <th className={th}>{tx('المجموع', 'Total')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {managers.map((m) => {
+              const rank = m.ranks[WEEKS - 1];
+              return (
+                <tr key={m.player.id} className="border-b border-line last:border-0 hover:bg-raise/50">
+                  <td className="text-center px-2">
+                    <div className={`num text-3xl leading-none ${rank === 1 ? 'text-gold' : ''}`}>{rank}</div>
+                    <div className="leading-tight"><Move by={movement(m)} /></div>
+                  </td>
+                  <td className="py-3 px-2">
+                    <Link href={`/player/${m.player.id}`} className="flex items-center gap-3 hover:text-lime">
+                      <PlayerAvatar player={m.player} />
+                      <span>
+                        <span className="block font-bold text-sm sm:text-base">{translatePlayerName(m.player.name)}</span>
+                        <span className="block text-xs text-mute">{m.player.teamName && translateTeamName(m.player.teamName)}</span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td className="hidden md:table-cell">
+                    <div className="flex justify-center gap-1">
+                      {m.entries.slice(-5).map((e, i) => (
+                        <span key={i} className={`w-8 h-8 rounded-md flex items-center justify-center font-score font-bold text-lg ${e ? formTone(e.rank) : ''}`}>
+                          {e?.rank ?? '–'}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="text-center px-2"><span className="num text-xl">{m.entries[WEEKS - 1]?.net ?? '–'}</span></td>
+                  <td className="text-center px-2 hidden sm:table-cell"><span className="num text-xl text-mute">{m.gap ? `-${m.gap}` : '–'}</span></td>
+                  <td className="text-center px-2"><span className="num text-3xl text-lime">{m.total}</span></td>
                 </tr>
-              </thead>
-              <tbody>
-                {players.map((player, index) => (
-                  <tr key={player.id} className="table-row hover:bg-purple-50 dark:hover:bg-purple-900/10 transition-colors">
-                    <td className="px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3 text-center">
-                      <PlayerAvatar player={player} size="sm" showRank rank={index + 1} className="mx-auto" />
-                    </td>
-                    <td className="px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 text-end">
-                      <div className="font-semibold text-xs sm:text-sm md:text-base truncate max-w-[100px] sm:max-w-none">{translatePlayerName(player.name)}</div>
-                      <div className="text-xs text-gray-500 dark:text-gray-500 md:hidden truncate">{player.teamName ? translateTeamName(player.teamName) : '-'}</div>
-                    </td>
-                    <td className="px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 text-center hidden md:table-cell">
-                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">{player.teamName ? translateTeamName(player.teamName) : '-'}</div>
-                    </td>
-                    <td className="px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 text-center">
-                      <div className="text-lg sm:text-xl md:text-2xl font-bold text-purple-600">
-                        {player.totalPoints}
-                      </div>
-                    </td>
-                    <td className="px-2 sm:px-3 md:px-4 py-2 sm:py-2.5 md:py-3 text-center">
-                      <Link
-                        href={`/player/${player.id}`}
-                        className="inline-flex items-center justify-center px-2 sm:px-2.5 md:px-4 py-1 sm:py-1.5 md:py-2 bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white rounded-lg transition-colors font-medium text-xs md:text-sm whitespace-nowrap"
-                      >
-                        {t('rankings.viewTeam')}
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
 
-        {players.length === 0 && (
-          <div className="text-center py-12 text-gray-500 dark:text-gray-400">
-            {t('rankings.noResults')} "{searchQuery}"
-          </div>
-        )}
-      </div>
-
-      <div className="card bg-gray-50 dark:bg-dark-hover">
-        <h3 className="text-base sm:text-lg font-semibold mb-2 sm:mb-3">{t('rankings.quickStats')}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-sm">
-          <div>
-            <span className="text-gray-600 dark:text-gray-400">{t('rankings.totalPlayers')}:</span>
-            <span className="mx-2 font-semibold">{players.length}</span>
-          </div>
-          <div>
-            <span className="text-gray-600 dark:text-gray-400">{t('rankings.highestScore')}:</span>
-            <span className="mx-2 font-semibold text-purple-600">{players[0]?.totalPoints || 0}</span>
-          </div>
-          <div>
-            <span className="text-gray-600 dark:text-gray-400">{t('rankings.avgScore')}:</span>
-            <span className="mx-2 font-semibold">
-              {players.length > 0 
-                ? Math.round(players.reduce((sum, p) => sum + p.totalPoints, 0) / players.length)
-                : 0
-              }
-            </span>
-          </div>
-        </div>
-      </div>
+      <section className="card">
+        <h2 className="title">{tx('رحلة كل لاعب في الترتيب', 'Every climb and fall')}</h2>
+        <p className="text-sm text-mute mb-4">{tx('اختر لاعباً لترى مركزه بعد كل جولة.', 'Pick a manager to follow their position after each gameweek.')}</p>
+        <PositionChart />
+      </section>
     </div>
   );
 }
