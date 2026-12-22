@@ -1,6 +1,8 @@
 'use client';
 
 import { useLanguage } from '@/contexts/LanguageContext';
+import { ChipTag } from '@/components/Bits';
+import { getManager } from '@/utils/league';
 import { Pick, getSquad, isFinal } from '@/utils/squads';
 
 /** [shirt, sleeves] per club. */
@@ -60,6 +62,7 @@ export default function SquadView({ managerId, week }: { managerId: number; week
     );
   }
 
+  const chip = getManager(managerId)?.entries[week - 1]?.chip;
   const lines = [1, 2, 3, 4].map((pos) => squad.starters.filter((p) => p.pos === pos));
   return (
     <div>
@@ -67,6 +70,11 @@ export default function SquadView({ managerId, week }: { managerId: number; week
         <div className="relative px-2 py-4 space-y-4">
           <div aria-hidden className="absolute top-0 left-1/2 -translate-x-1/2 w-1/2 h-16 border-2 border-t-0 border-white/25" />
           <div aria-hidden className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-32 h-32 rounded-full border-2 border-white/25" />
+          {chip && (
+            <div className="absolute top-3 start-3 z-10 !mt-0 rounded-md shadow-lg ring-2 ring-[#FFC83D]">
+              <ChipTag chip={chip} />
+            </div>
+          )}
           {lines.map((line, i) => (
             <div key={i} className="relative flex justify-center gap-1 sm:gap-4">
               {line.map((p) => <PlayerCard key={p.id} p={p} />)}
