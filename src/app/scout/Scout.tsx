@@ -3,17 +3,19 @@
 import { ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Pitch, Shirt } from '@/components/SquadView';
+import { Shirt } from '@/components/SquadView';
 import { managers, weeksAr, weeksEn } from '@/utils/league';
 import { Game, Move, ScoutData, ScoutPlayer, lineup, sumXp, transfers, worthIt } from '@/utils/scout';
+import { Board, Person as Player, f1, money, usePlace } from './Board';
+import Planner from './Planner';
 
-type Tab = 'week' | 'moves' | 'edge' | 'players' | 'fixtures';
+type Tab = 'week' | 'try' | 'moves' | 'edge' | 'players' | 'fixtures';
 const HORIZONS = [1, 3, 5];
-const f1 = (v: number) => v.toFixed(1);
-const money = (v: number) => `£${(v / 10).toFixed(1)}m`;
+const AUTO_REFRESH = 10 * 60 * 1000;
 
 export default function Scout({ local }: { local: boolean }) {
   const { tx, translatePlayerName } = useLanguage();
+  const place = usePlace();
   const [data, setData] = useState<ScoutData | null>(null);
   const [problem, setProblem] = useState('');
   const [loading, setLoading] = useState(true);
@@ -45,6 +47,21 @@ export default function Scout({ local }: { local: boolean }) {
     localStorage.setItem('scout-link', '1'); // shows the footer link on this device only
     load();
   }, [load]);
+
+  // Forecasts move with injuries, results and prices, so an open page keeps itself up to date.
+  const updated = data?.updated;
+  useEffect(() => {
+    if (!updated) return;
+    let last = Date.now();
+    const check = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < AUTO_REFRESH) return;
+      last = Date.now();
+      load();
+    };
+    const timer = setInterval(check, 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  }, [updated, load]);
 
   const byId = useMemo(() => new Map((data?.players ?? []).map((p) => [p.id, p])), [data]);
   const info = me && data ? data.squads[me] : undefined;
@@ -116,7 +133,6 @@ export default function Scout({ local }: { local: boolean }) {
   const team = (p: ScoutPlayer) => data.teams[p.team];
   const best = lineup(squad);
   const nameOf = (id: number) => translatePlayerName(managers.find((m) => m.player.id === id)?.player.name ?? '');
-  const place = (pos: number) => ['', tx('حارس', 'GKP'), tx('دفاع', 'DEF'), tx('وسط', 'MID'), tx('هجوم', 'FWD')][pos];
   const span = tx(weeks === 1 ? 'الجولة القادمة' : `${weeksAr(weeks)} قادمة`, weeks === 1 ? 'next gameweek' : `next ${weeksEn(weeks)}`);
 
   const opponents = (games: Game[]) =>
@@ -178,27 +194,7 @@ export default function Scout({ local }: { local: boolean }) {
   const names = (list: ScoutPlayer[]) => list.map((p, i) => <span key={p.id}>{i > 0 && tx(' و', ' and ')}<bdi className="font-bold">{p.name}</bdi></span>);
   const sentence = (m: Move) => <>{tx('بِع', 'sell')} {names(m.out)} {tx('واشترِ', 'and buy')} {names(m.in)}</>;
 
-  const Card = ({ p, mark }: { p: ScoutPlayer; mark?: string }) => (
-    <div className="relative w-full rounded-md overflow-hidden border border-white/40 bg-white/15 shadow-lg">
-      <div className="h-10 sm:h-16 px-[8%] pt-1 overflow-hidden flex justify-center">
-        <div className="w-full max-w-[3rem] sm:max-w-[4.5rem]"><Shirt club={team(p).short} keeper={p.pos === 1} /></div>
-      </div>
-      {mark && <span className={`absolute top-1 left-1 w-4 h-4 sm:w-6 sm:h-6 rounded-full flex items-center justify-center font-score font-bold text-xs sm:text-base ${mark === 'C' ? 'bg-[#C8FF3D] text-[#0A1C0C]' : 'bg-[#0A1C12] text-white'}`}>{mark}</span>}
-      {p.status !== 'a' && <span className="absolute top-1 right-1 w-4 h-4 sm:w-6 sm:h-6 rounded-full flex items-center justify-center bg-[#FFC83D] text-[#0A1C0C] font-bold text-xs sm:text-base" title={p.news}>!</span>}
-      <div className="bg-white text-[#0A2015] text-center text-[10px] sm:text-sm font-semibold leading-4 sm:leading-6 px-0.5 truncate">{p.name}</div>
-      <div className="bg-[#0A2015] text-center font-score font-bold text-sm sm:text-lg leading-5 sm:leading-6 text-[#C8FF3D]">{f1(p.xp[0])}</div>
-    </div>
-  );
-
-  const Person = ({ p, children }: { p: ScoutPlayer; children?: ReactNode }) => (
-    <div className="flex items-center gap-3 min-w-0">
-      <span className="w-9 shrink-0"><Shirt club={team(p).short} keeper={p.pos === 1} /></span>
-      <span className="min-w-0">
-        <span className="block font-bold truncate" dir="auto">{p.name}</span>
-        <span className="block text-sm text-mute">{children ?? <>{place(p.pos)} <span className="num">{money(p.price)}</span></>}</span>
-      </span>
-    </div>
-  );
+  const Person = ({ p, children }: { p: ScoutPlayer; children?: ReactNode }) => <Player p={p} teams={data.teams}>{children}</Player>;
 
   const MoveCard = ({ m }: { m: Move }) => (
     <li className="rounded-lg bg-raise p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -238,9 +234,19 @@ export default function Scout({ local }: { local: boolean }) {
   );
   const horizonPicker = toggle(HORIZONS, horizon, setHorizon, (h) => tx(h === 1 ? 'جولة' : weeksAr(h), h === 1 ? '1 week' : `${h} weeks`), tx('مدى التوقع', 'Forecast length'));
 
+  const freePicker = (
+    <div className="flex items-center gap-2 text-sm">
+      {tx('انتقالاتك المجانية', 'Free transfers')}
+      <button onClick={() => setFreeEdit(Math.max(0, free - 1))} aria-label={tx('أقل', 'Fewer')} className="btn-quiet !px-0 w-11">−</button>
+      <span className="num text-2xl w-6 text-center">{free}</span>
+      <button onClick={() => setFreeEdit(Math.min(5, free + 1))} aria-label={tx('أكثر', 'More')} className="btn-quiet !px-0 w-11">+</button>
+    </div>
+  );
+
   const tabs: [Tab, string][] = [
     ['week', tx('جولتي', 'My gameweek')],
-    ['moves', tx('الانتقالات', 'Transfers')],
+    ['try', tx('جرّب تشكيلة', 'Try a squad')],
+    ['moves', tx('اقتراحات', 'Suggestions')],
     ['edge', tx('ضد أصحابي', 'Versus friends')],
     ['players', tx('كل اللاعبين', 'All players')],
     ['fixtures', tx('المباريات', 'Fixtures')],
@@ -259,7 +265,7 @@ export default function Scout({ local }: { local: boolean }) {
           </select>
         </label>
         <button onClick={() => load(true)} disabled={loading} className="btn-quiet min-h-[48px]">{loading ? tx('جارٍ التحديث...', 'Updating...') : tx('حدّث الأرقام', 'Refresh numbers')}</button>
-        <p className="text-sm text-mute py-3">{tx(`آخر موعد للجولة ${next}:`, `Gameweek ${next} deadline:`)} <strong className="text-ink">{deadline}</strong></p>
+        <p className="text-sm text-mute py-3">{tx(`آخر موعد للجولة ${next}:`, `Gameweek ${next} deadline:`)} <strong className="text-ink">{deadline}</strong><br />{tx('آخر تحديث للأرقام', 'Numbers updated')} {new Date(data.updated).toLocaleTimeString(tx('ar-u-nu-latn', 'en-GB'), { hour: 'numeric', minute: '2-digit' })}{tx('، وتتجدد وحدها كل 10 دقائق', ', refreshed every 10 minutes')}</p>
       </div>
       {problem && <p role="alert" className="rounded-lg border-2 border-down bg-panel p-3 font-semibold">{tx('تعذّر التحديث. الأرقام المعروضة من آخر تحديث ناجح.', 'Update failed. Showing the last successful numbers.')}</p>}
 
@@ -324,42 +330,20 @@ export default function Scout({ local }: { local: boolean }) {
               <h2 className="title">{tx(`أفضل تشكيلة للجولة ${next}`, `Best eleven for gameweek ${next}`)}</h2>
               <p className="text-mute">{tx('المتوقع', 'Expected')} <span className="num text-3xl text-lime">{Math.round(best.total)}</span></p>
             </div>
-            <div dir="ltr" className="relative isolate rounded-xl overflow-hidden bg-[#0A2015]">
-              <Pitch />
-              <div className="relative pt-9 sm:pt-7 space-y-3 sm:space-y-4">
-                {[1, 2, 3, 4].map((pos, i) => (
-                  <div key={pos} className={`flex justify-evenly ${i === 0 ? '' : i === 1 ? 'px-[5%]' : 'px-[1%]'}`}>
-                    {best.xi.filter((p) => p.pos === pos).map((p) => (
-                      <div key={p.id} className="w-[18.5%] max-w-[7rem]"><Card p={p} mark={p === best.captain ? 'C' : p === best.vice ? 'V' : undefined} /></div>
-                    ))}
-                  </div>
-                ))}
-                <div className="mx-auto w-[96%] sm:w-[86%] rounded-t-xl bg-[#DDF3E2]/25 border border-b-0 border-white/30 px-2 pt-2 pb-3">
-                  <div className="flex justify-evenly">
-                    {best.bench.map((p, i) => (
-                      <div key={p.id} className="w-[21%] max-w-[7rem]">
-                        <div dir="auto" className="text-center text-xs sm:text-sm font-semibold text-white mb-1">{i > 0 && `${i}. `}{place(p.pos)}</div>
-                        <Card p={p} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <Board squad={squad} teams={data.teams} />
           </section>
         </>
+      )}
+
+      {tab === 'try' && (
+        <Planner key={me} data={data} me={me} squad={squad} info={info} byId={byId} weeks={weeks} free={free} horizonPicker={horizonPicker} freePicker={freePicker} opponents={opponents} />
       )}
 
       {tab === 'moves' && ideas && (
         <section className="card space-y-5">
           <div className="flex flex-wrap items-center gap-4">
             {horizonPicker}
-            <div className="flex items-center gap-2 text-sm">
-              {tx('انتقالاتك المجانية', 'Free transfers')}
-              <button onClick={() => setFreeEdit(Math.max(0, free - 1))} aria-label={tx('أقل', 'Fewer')} className="btn-quiet !px-0 w-11">−</button>
-              <span className="num text-2xl w-6 text-center">{free}</span>
-              <button onClick={() => setFreeEdit(Math.min(5, free + 1))} aria-label={tx('أكثر', 'More')} className="btn-quiet !px-0 w-11">+</button>
-            </div>
+            {freePicker}
             <span className="text-sm text-mute">{tx('في البنك', 'In the bank')} <span className="num text-lg text-ink">{money(info.bank)}</span></span>
           </div>
           <p className={`rounded-lg border-2 p-3 font-semibold ${suggested ? 'border-lime' : 'border-gold'}`}>

@@ -112,3 +112,96 @@ export function transfers(squad: ScoutPlayer[], info: Squad, all: ScoutPlayer[],
 
 /** A gain smaller than this is within the noise of the forecast, so keeping the transfer is wiser. */
 export const worthIt = (weeks: number) => 0.8 + 0.4 * weeks;
+
+// --- Trying out transfers
+
+export type Swap = [out: number, into: number];
+const FULL_CLUB = 3;
+
+/** The squad after the swaps. Swaps that no longer fit (already made, or player gone) are ignored. */
+export function applySwaps(squad: ScoutPlayer[], swaps: Swap[], byId: Map<number, ScoutPlayer>) {
+  const team = [...squad];
+  swaps.forEach(([out, into]) => {
+    const at = team.findIndex((p) => p.id === out);
+    const p = byId.get(into);
+    if (at >= 0 && p && p.pos === team[at].pos && !team.includes(p)) team[at] = p;
+  });
+  return team;
+}
+
+/** The transfers that turn one squad into another, so selling and buying back costs nothing. */
+export function swapsBetween(before: ScoutPlayer[], after: ScoutPlayer[]): Swap[] {
+  return [1, 2, 3, 4].flatMap((pos) => {
+    const out = before.filter((p) => p.pos === pos && !after.includes(p));
+    const into = after.filter((p) => p.pos === pos && !before.includes(p));
+    return out.map((p, i): Swap => [p.id, into[i].id]);
+  });
+}
+
+/** A player you already own costs his selling price; anyone else costs his market price. */
+export const costOf = (info: Squad, p: ScoutPlayer) => info.sell[p.id] ?? p.price;
+const costs = (info: Squad, team: ScoutPlayer[]) => team.reduce((s, p) => s + costOf(info, p), 0);
+export const bankAfter = (info: Squad, before: ScoutPlayer[], after: ScoutPlayer[]) => info.bank + costs(info, before) - costs(info, after);
+
+/** Clubs with more than the three players allowed. */
+export function crowded(team: ScoutPlayer[]) {
+  const count = new Map<number, number>();
+  team.forEach((p) => count.set(p.team, (count.get(p.team) ?? 0) + 1));
+  return Array.from(count).filter(([, n]) => n > FULL_CLUB).map(([club]) => club);
+}
+
+export const hitFor = (moves: number, free: number) => Math.max(0, moves - free) * HIT;
+export const squadPoints = value;
+
+/** Strength used for the rating: the best eleven with captain, plus a little for a bench that can step in. */
+export function strength(team: ScoutPlayer[], weeks: number) {
+  let total = 0;
+  for (let w = 0; w < weeks; w++) {
+    const best = lineup(team, w);
+    total += best.total + 0.1 * best.bench.reduce((s, p) => s + p.xp[w], 0);
+  }
+  return total;
+}
+
+/** The strongest squad found for the same money. A search, so very good rather than provably perfect. */
+export function bestSquad(squad: ScoutPlayer[], info: Squad, all: ScoutPlayer[], weeks: number) {
+  const budget = info.bank + costs(info, squad);
+  const sum = new Map(all.map((p) => [p.id, sumXp(p, weeks)]));
+  const market = all.filter((p) => sum.get(p.id)! > 0 || squad.includes(p));
+  const byPos = [0, 1, 2, 3, 4].map((pos) => market.filter((p) => p.pos === pos));
+
+  /** Swap one player at a time while it helps. `rate` is the points each £0.1m must earn. */
+  const climb = (from: ScoutPlayer[], rate: number, limit: number) => {
+    let team = from;
+    let score = strength(team, weeks) - rate * costs(info, team);
+    const worth = (p: ScoutPlayer) => sum.get(p.id)! - rate * costOf(info, p);
+    const ranked = byPos.map((list) => [...list].sort((a, b) => worth(b) - worth(a)));
+    for (let better = true; better;) {
+      better = false;
+      for (let i = 0; i < team.length; i++) {
+        const spare = limit - costs(info, team) + costOf(info, team[i]);
+        const options = ranked[team[i].pos].filter((p) => !team.includes(p) && costOf(info, p) <= spare).slice(0, 10);
+        for (const p of options) {
+          const next = team.map((x, k) => (k === i ? p : x));
+          if (crowded(next).length) continue;
+          const s = strength(next, weeks) - rate * costs(info, next);
+          if (s > score + 1e-6) { team = next; score = s; better = true; }
+        }
+      }
+    }
+    return team;
+  };
+
+  // Look for the price of money at which the squad just fits the budget.
+  let best = climb(squad, 0, budget);
+  let low = 0, high = 0.12 * weeks;
+  for (let i = 0; i < 9; i++) {
+    const rate = (low + high) / 2;
+    const team = climb(squad, rate, Infinity);
+    if (costs(info, team) > budget) { low = rate; continue; }
+    high = rate;
+    const polished = climb(team, 0, budget);
+    if (strength(polished, weeks) > strength(best, weeks)) best = polished;
+  }
+  return best;
+}
