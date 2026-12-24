@@ -6,6 +6,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { ChipTag, Move } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import WeekSquads from '@/components/WeekSquads';
+import LiveBar from '@/components/LiveBar';
 import Recap from '@/components/Recap';
 import { WEEKS, getManager, movement, weekAvg, weeks } from '@/utils/league';
 
@@ -19,6 +20,8 @@ export default function Weekly() {
   return (
     <div className="space-y-6">
       <h1 className="title-page">{tx(`نتائج الجولة ${week}`, `Gameweek ${week} results`)}</h1>
+
+      <LiveBar note={tx('تظهر نتيجتها هنا بعد اعتمادها.', 'Results appear here once final.')} />
 
       <div className="grid grid-cols-8 sm:grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-1.5" role="group" aria-label={tx('اختر الجولة', 'Choose gameweek')}>
         {weeks.map((_, i) => (

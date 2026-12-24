@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useLive } from '@/contexts/LiveContext';
 import { league } from '@/utils/league';
 
 const ICONS = {
@@ -19,6 +20,7 @@ export default function Header() {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, tx } = useLanguage();
+  const { open, playing } = useLive();
 
   const words = league.name.split(' ');
   const lastWord = words.length > 1 ? words[words.length - 1] : league.name;
@@ -57,10 +59,11 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link href="/live" aria-current={pathname === '/live' ? 'page' : undefined} className={`btn !px-3 ${pathname === '/live' ? 'bg-lime text-on-lime' : 'bg-raise text-ink hover:bg-line'}`}>
-              <span className="w-2 h-2 rounded-full bg-down" aria-hidden />
+            {/* Only while a gameweek is running */}
+            {open && <Link href="/live" aria-current={pathname === '/live' ? 'page' : undefined} className={`btn !px-3 ${pathname === '/live' ? 'bg-lime text-on-lime' : 'bg-raise text-ink hover:bg-line'}`}>
+              <span className={`w-2 h-2 rounded-full bg-down ${playing ? 'animate-pulse' : ''}`} aria-hidden />
               {tx('مباشر', 'Live')}
-            </Link>
+            </Link>}
             <button onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')} className="btn-quiet !px-3">
               {language === 'ar' ? 'EN' : 'عربي'}
             </button>

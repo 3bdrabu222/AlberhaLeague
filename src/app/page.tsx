@@ -2,29 +2,45 @@
 
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useLive } from '@/contexts/LiveContext';
+import LiveBar from '@/components/LiveBar';
 import { ChipTag } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import Predict from '@/components/Predict';
 import RaceTrack from '@/components/RaceTrack';
 import Recap from '@/components/Recap';
 import {
-  CHIP_DEADLINE, SEASON_WEEKS, WEEKS, chipsLeft, currentHalf, getManager, losersOf, managers, movement,
+  CHIP_DEADLINE, Manager, SEASON_WEEKS, WEEKS, chipsLeft, currentHalf, getManager, losersOf, managers, movement,
   odds, pct, pointsAr, pointsEn, weekAvg, weeksAr, weeksEn, winnersOf,
 } from '@/utils/league';
 
 export default function Home() {
   const { tx, translatePlayerName } = useLanguage();
   const name = (id: number) => translatePlayerName(getManager(id)!.player.name);
-  const [first, second] = managers;
+  const { open, over, table } = useLive();
+  const [first, second] = table ?? managers.map((m) => ({ m, total: m.total }));
   const lead = first.total - second.total;
   const winners = winnersOf(WEEKS);
   const losers = losersOf(WEEKS);
   const climber = [...managers].sort((a, b) => movement(b) - movement(a))[0];
   const byOdds = [...managers].sort((a, b) => odds[b.player.id].title - odds[a.player.id].title);
-  const chipWeeksLeft = (currentHalf === 1 ? CHIP_DEADLINE : SEASON_WEEKS) - WEEKS;
+  /** Chips not played yet, counting the one active in the running gameweek. */
+  const inHand = (m: Manager) => chipsLeft(m).filter((c) => c !== table?.find((r) => r.m === m)?.chip);
+  const chipWeeksLeft = (currentHalf === 1 ? CHIP_DEADLINE : SEASON_WEEKS) - WEEKS - (open ? 1 : 0);
   const left = SEASON_WEEKS - WEEKS;
 
-  const facts = [
+  const liveFacts = () => {
+    const all = table!.map((r) => r.points);
+    const pick = (score: number) => table!.filter((r) => r.points === score).map((r) => r.m.player.id);
+    const best = Math.max(...all), worst = Math.min(...all);
+    const up = [...table!].sort((a, b) => b.move - a.move)[0];
+    return [
+      { label: over ? tx('الأعلى في الجولة', 'Best this gameweek') : tx('الأعلى في الجولة حتى الآن', 'Best this gameweek so far'), ids: pick(best), value: best, tone: 'text-lime' },
+      { label: over ? tx('الأقل في الجولة', 'Lowest this gameweek') : tx('الأقل في الجولة حتى الآن', 'Lowest this gameweek so far'), ids: pick(worst), value: worst, tone: 'text-down' },
+      ...(up.move > 0 ? [{ label: tx('أكبر صعود الآن', 'Biggest climb right now'), ids: [up.m.player.id], value: `+${up.move}`, tone: 'text-up' }] : []),
+    ];
+  };
+  const facts = table ? liveFacts() : [
     { label: tx('بطل الجولة', 'Gameweek winner'), ids: winners.map((e) => e.id), value: winners[0].net, tone: 'text-lime' },
     { label: tx('الملعقة الخشبية', 'Wooden spoon'), ids: losers.map((e) => e.id), value: losers[0].net, tone: 'text-down' },
     ...(movement(climber) > 0
@@ -37,7 +53,7 @@ export default function Home() {
       <div>
         <h1 className="title-page">
           {lead > 0
-            ? tx(`${name(first.player.id)} في الصدارة بفارق ${pointsAr(lead)}`, `${name(first.player.id)} leads by ${pointsEn(lead)}`)
+            ? tx(`${name(first.m.player.id)} في الصدارة${table ? ' الآن' : ''} بفارق ${pointsAr(lead)}`, `${name(first.m.player.id)} leads by ${pointsEn(lead)}${table ? ' right now' : ''}`)
             : tx('الصدارة بالتساوي!', 'Level at the top!')}
         </h1>
         <p className="text-mute mt-1">
@@ -46,6 +62,8 @@ export default function Home() {
             : tx('انتهى الموسم', 'The season is over')}
         </p>
       </div>
+
+      <LiveBar />
 
       <RaceTrack />
 
@@ -64,7 +82,7 @@ export default function Home() {
 
       <div className="grid lg:grid-cols-2 gap-6 items-start">
         <section className="card">
-          <h2 className="title">{tx('من يأخذ الدوري؟', 'Who wins the league?')}</h2>
+          <h2 className="title">{table ? tx(`من يأخذ الدوري؟ (بعد الجولة ${WEEKS})`, `Who wins the league? (after gameweek ${WEEKS})`) : tx('من يأخذ الدوري؟', 'Who wins the league?')}</h2>
           <p className="text-sm text-mute mb-4">
             {tx('لعبنا بقية الموسم 4000 مرة بناءً على أداء كل لاعب حتى الآن. هذه نسبة فوزه باللقب.', 'We played out the rest of the season 4,000 times from each manager’s results so far. This is how often they won.')}
           </p>
@@ -85,7 +103,8 @@ export default function Home() {
         <Recap />
       </div>
 
-      <Predict />
+      {/* Too late to predict once the deadline has passed */}
+      {!open && <Predict />}
 
       {chipWeeksLeft > 0 && (
         <section className="card">
@@ -100,8 +119,8 @@ export default function Home() {
               <li key={m.player.id} className="flex items-center gap-3 py-2 border-b border-line">
                 <span className="w-24 shrink-0 text-sm font-semibold">{name(m.player.id)}</span>
                 <span className="flex flex-wrap gap-1">
-                  {chipsLeft(m).length
-                    ? chipsLeft(m).map((c) => <ChipTag key={c} chip={c} />)
+                  {inHand(m).length
+                    ? inHand(m).map((c) => <ChipTag key={c} chip={c} />)
                     : <span className="text-sm text-mute">{tx('استخدم كل خواصه', 'All used')}</span>}
                 </span>
               </li>

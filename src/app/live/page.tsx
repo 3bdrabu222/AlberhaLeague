@@ -1,60 +1,23 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { LIVE_CHIP, LivePlayer, LiveTeam, useLive } from '@/contexts/LiveContext';
 import { ChipTag, Move } from '@/components/Bits';
+import { useLiveStatus } from '@/components/LiveBar';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { PitchView } from '@/components/SquadView';
-import { Chip, managers } from '@/utils/league';
-
-type Phase = 'done' | 'playing' | 'waiting';
-interface LivePlayer {
-  id: number; name: string; club: string; pos: number; mult: number; role: 'C' | 'V' | null; cameOn: boolean; benched: boolean;
-  points: number; minutes: number; phase: Phase; goals: number; assists: number;
-}
-interface LiveTeam { id: number; before: number; cost: number; chip: string | null; points: number; total: number; players: LivePlayer[] }
-interface Live {
-  week: number | null; settled: boolean; updated: string;
-  upcoming: { week: number; deadline: string } | null;
-  fixtures: { id: number; home: string; away: string; homeGoals: number | null; awayGoals: number | null; kickoff: string | null; minutes: number; phase: Phase }[];
-  teams: LiveTeam[];
-}
-
-const CHIP: Record<string, Chip> = { wildcard: 'Wildcard', bboost: 'Bench Boost', freehit: 'Free Hit', '3xc': 'Triple Captain' };
+import { managers } from '@/utils/league';
 
 /** Position in a list by a score; equal scores share a place. */
 const placeBy = (teams: LiveTeam[], score: (t: LiveTeam) => number, t: LiveTeam) => 1 + teams.filter((o) => score(o) > score(t)).length;
 
 export default function LivePage() {
   const { tx, translatePlayerName } = useLanguage();
-  const [data, setData] = useState<Live | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data, failed, reload, playing, over } = useLive();
+  const status = useLiveStatus();
   const [open, setOpen] = useState<number | null>(null);
   const [by, setBy] = useState<'total' | 'points'>('total');
-
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch('/api/live', { cache: 'no-store' });
-      if (!res.ok) throw new Error();
-      setData(await res.json());
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-
-  const playing = data?.fixtures?.some((f) => f.phase === 'playing') ?? false;
-  useEffect(() => {
-    load();
-    const refresh = () => document.visibilityState === 'visible' && load();
-    // Every minute during matches, every five otherwise, and at once when the phone is unlocked.
-    const timer = setInterval(refresh, playing ? 60_000 : 300_000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [load, playing]);
 
   const locale = tx('ar-u-nu-latn', 'en-GB');
   const day = (iso: string) => new Date(iso).toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
@@ -69,7 +32,7 @@ export default function LivePage() {
           {data ? deadline ?? <p>{tx('لا توجد جولة حالياً.', 'No gameweek right now.')}</p> : failed ? (
             <>
               <p className="font-semibold">{tx('موقع الفانتزي لا يستجيب الآن. يحدث هذا عادة وقت تحديثه قبل بداية الجولة.', 'The FPL site is not answering. This usually happens while it updates before a gameweek.')}</p>
-              <button onClick={load} className="btn-lime mt-4">{tx('أعد المحاولة', 'Try again')}</button>
+              <button onClick={reload} className="btn-lime mt-4">{tx('أعد المحاولة', 'Try again')}</button>
             </>
           ) : <p className="font-semibold">{tx('أجلب النقاط...', 'Getting the points...')}</p>}
         </div>
@@ -78,8 +41,6 @@ export default function LivePage() {
   }
 
   const teams = [...data.teams].sort((a, b) => b[by] - a[by] || b.total - a.total);
-  const over = data.fixtures.every((f) => f.phase === 'done');
-  const status = playing ? tx('مباشر الآن', 'Live now') : data.settled ? tx('نتيجة نهائية', 'Final') : over ? tx('انتهت المباريات، والنقاط قيد المراجعة', 'Matches over, points under review') : tx('بين المباريات', 'Between matches');
   const nameOf = (id: number) => translatePlayerName(managers.find((m) => m.player.id === id)?.player.name ?? '');
 
   // Players who moved the league most: points times how many times they count.
@@ -140,7 +101,7 @@ export default function LivePage() {
                       {now > 0 && <span className="whitespace-nowrap text-down font-semibold ms-3">{tx(`${now} في الملعب`, `${now} playing`)}</span>}
                       {waiting > 0 && <span className="whitespace-nowrap ms-3">{tx(`باقي ${waiting}`, `${waiting} to play`)}</span>}
                     </span>
-                    {t.chip && CHIP[t.chip] && <span className="block mt-1"><ChipTag chip={CHIP[t.chip]} /></span>}
+                    {t.chip && LIVE_CHIP[t.chip] && <span className="block mt-1"><ChipTag chip={LIVE_CHIP[t.chip]} /></span>}
                   </span>
                   <span className="text-center">
                     <span className="num text-3xl text-lime block leading-none">{t.points}</span>

@@ -6,6 +6,7 @@ import SeasonGate from '@/components/SeasonGate';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { LiveProvider } from '@/contexts/LiveContext';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 
 const body = IBM_Plex_Sans_Arabic({ subsets: ['arabic', 'latin'], weight: ['400', '600', '700'], variable: '--font-body' });
@@ -36,9 +37,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen flex flex-col pb-16 md:pb-0">
         <LanguageProvider>
           <ThemeProvider>
+            <LiveProvider>
             <Header />
             <main className="flex-1 w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 max-w-6xl"><SeasonGate>{children}</SeasonGate></main>
             <Footer />
+            </LiveProvider>
           </ThemeProvider>
         </LanguageProvider>
       </body>

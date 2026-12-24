@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useLive } from '@/contexts/LiveContext';
+import LiveBar from '@/components/LiveBar';
 import { Move } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import PastSeasons from '@/components/PastSeasons';
@@ -13,11 +15,16 @@ const formTone = (rank: number) =>
 
 export default function Rankings() {
   const { tx, translatePlayerName, translateTeamName } = useLanguage();
+  const { data, table } = useLive();
+  // The table right now during a gameweek, the saved one otherwise.
+  const rows = table ?? managers.map((m) => ({ m, points: m.entries[WEEKS - 1]?.net, total: m.total, gap: m.gap, rank: m.ranks[WEEKS - 1], move: movement(m) }));
   const th = 'py-3 px-2 text-xs sm:text-sm font-semibold text-mute';
 
   return (
     <div className="space-y-6">
-      <h1 className="title-page">{tx(`الترتيب بعد الجولة ${WEEKS}`, `Table after gameweek ${WEEKS}`)}</h1>
+      <h1 className="title-page">{table ? tx('الترتيب الآن', 'Table right now') : tx(`الترتيب بعد الجولة ${WEEKS}`, `Table after gameweek ${WEEKS}`)}</h1>
+
+      <LiveBar />
 
       <section className="card !p-0 overflow-x-auto">
         <table className="w-full">
@@ -26,19 +33,18 @@ export default function Rankings() {
               <th className={`${th} w-14`}>#</th>
               <th className={`${th} text-start`}>{tx('اللاعب', 'Manager')}</th>
               <th className={`${th} hidden md:table-cell`}>{tx('مركزه في آخر 5 جولات', 'Finish in last 5 weeks')}</th>
-              <th className={th}>{tx('الجولة', 'GW')}</th>
+              <th className={th}>{table ? tx(`الجولة ${data?.week}`, `GW ${data?.week}`) : tx('الجولة', 'GW')}</th>
               <th className={`${th} hidden sm:table-cell`}>{tx('الفارق', 'Gap')}</th>
               <th className={th}>{tx('المجموع', 'Total')}</th>
             </tr>
           </thead>
           <tbody>
-            {managers.map((m) => {
-              const rank = m.ranks[WEEKS - 1];
+            {rows.map(({ m, points, total, gap, rank, move }) => {
               return (
                 <tr key={m.player.id} className="border-b border-line last:border-0 hover:bg-raise/50">
                   <td className="text-center px-2">
                     <div className={`num text-3xl leading-none ${rank === 1 ? 'text-gold' : ''}`}>{rank}</div>
-                    <div className="leading-tight"><Move by={movement(m)} /></div>
+                    <div className="leading-tight"><Move by={move} /></div>
                   </td>
                   <td className="py-3 px-2">
                     <Link href={`/player/${m.player.id}`} className="flex items-center gap-3 hover:text-lime">
@@ -58,9 +64,9 @@ export default function Rankings() {
                       ))}
                     </div>
                   </td>
-                  <td className="text-center px-2"><span className="num text-xl">{m.entries[WEEKS - 1]?.net ?? '–'}</span></td>
-                  <td className="text-center px-2 hidden sm:table-cell"><span className="num text-xl text-mute">{m.gap ? `-${m.gap}` : '–'}</span></td>
-                  <td className="text-center px-2"><span className="num text-3xl text-lime">{m.total}</span></td>
+                  <td className="text-center px-2"><span className="num text-xl">{points ?? '–'}</span></td>
+                  <td className="text-center px-2 hidden sm:table-cell"><span className="num text-xl text-mute">{gap ? `-${gap}` : '–'}</span></td>
+                  <td className="text-center px-2"><span className="num text-3xl text-lime">{total}</span></td>
                 </tr>
               );
             })}
