@@ -106,6 +106,10 @@ export default function PlayerProfile() {
         ))}
       </dl>
 
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/wrapped/${m.player.id}`} className="btn-lime">🎬 {tx('شاهد شريط موسمه', 'Watch their season')}</Link>
+      </div>
+
       {card && (
         <section className="card grid sm:grid-cols-[minmax(0,20rem)_1fr] gap-6 sm:gap-10 items-center">
           <PlayerCard card={card} share className="w-full max-w-xs mx-auto" />

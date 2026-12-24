@@ -74,6 +74,17 @@ async function syncSquads(root = process.cwd()) {
     });
   }));
 
+  // What players sold in the last two gameweeks scored without their old owners (the regret museum).
+  const owned = (w) => new Set(Object.values(weeks[w]?.teams ?? {}).flatMap((t) => t.picks.map(([id]) => id)));
+  await pool(Object.keys(weeks).map(Number).filter((w) => weeks[w].final && !weeks[w].sold).map((w) => async () => {
+    const now = owned(w);
+    const gone = [...new Set([...owned(w - 1), ...owned(w - 2)])].filter((id) => !now.has(id));
+    const scores = gone.length ? await get(`event/${w}/live/`) : null;
+    if (gone.length && !scores) return;
+    const points = Object.fromEntries((scores?.elements ?? []).map((e) => [e.id, e.stats.total_points]));
+    weeks[w].sold = Object.fromEntries(gone.map((id) => [id, points[id] ?? 0]));
+  }));
+
   const players = { ...old.players };
   Object.values(weeks).forEach((w) => Object.values(w.teams).forEach((t) => t.picks.forEach(([id]) => {
     const e = info[id];

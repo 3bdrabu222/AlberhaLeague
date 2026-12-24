@@ -80,6 +80,19 @@ export default function Home() {
         ))}
       </section>
 
+      <nav aria-label={tx('صفحات الموسم', 'Season extras')} className="grid sm:grid-cols-3 gap-3 sm:gap-4">
+        {([
+          ['/cup', '🏆', tx('كأس الدوري', 'The league cup'), tx('خروج المغلوب بين الأصحاب', 'Knockout among friends')],
+          ['/regrets', '🏛️', tx('متحف الندم', 'The regret museum'), tx('أغلى القرارات الخاطئة', 'The costliest mistakes')],
+          ['/wrapped', '🎬', tx('شريط الموسم', 'Season wrapped'), tx('قصة كل لاعب في دقيقة', 'Every story in a minute')],
+        ] as const).map(([href, icon, title, text]) => (
+          <Link key={href} href={href} className="card !p-4 flex items-center gap-4 hover:border-lime transition-colors">
+            <span className="text-4xl" aria-hidden>{icon}</span>
+            <span><span className="block font-display text-2xl leading-tight">{title}</span><span className="text-sm text-mute">{text}</span></span>
+          </Link>
+        ))}
+      </nav>
+
       <div className="grid lg:grid-cols-2 gap-6 items-start">
         <section className="card">
           <h2 className="title">{table ? tx(`من يأخذ الدوري؟ (بعد الجولة ${WEEKS})`, `Who wins the league? (after gameweek ${WEEKS})`) : tx('من يأخذ الدوري؟', 'Who wins the league?')}</h2>
@@ -103,8 +116,7 @@ export default function Home() {
         <Recap />
       </div>
 
-      {/* Too late to predict once the deadline has passed */}
-      {!open && <Predict />}
+      <Predict open={open} />
 
       {chipWeeksLeft > 0 && (
         <section className="card">

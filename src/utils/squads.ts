@@ -6,7 +6,7 @@ import { WEEKS, managers } from '@/utils/league';
 interface RawTeam { picks: number[][]; subs: number[][]; points: number; cost: number; bench: number; value: number; rank: number }
 const data = squadsData as unknown as {
   players: Record<string, { name: string; club: string; pos: number }>;
-  weeks: Record<string, { final: boolean; teams: Record<string, RawTeam> }>;
+  weeks: Record<string, { final: boolean; teams: Record<string, RawTeam>; sold?: Record<string, number> }>;
 };
 
 export interface Pick {
@@ -89,4 +89,65 @@ export const compareSquads = (a: number, b: number, week: number) => {
     onlyA: all(A).filter((p) => !inB.has(p.id)),
     onlyB: all(B).filter((p) => !inA.has(p.id)),
   };
+};
+
+/** What a player scored that week, if anyone in the league owned or had just sold him. */
+const pointsOf = (id: number, week: number): number | null => {
+  for (const team of Object.values(data.weeks[week]?.teams ?? {})) {
+    const pick = team.picks.find((p) => p[0] === id);
+    if (pick) return pick[3];
+  }
+  return data.weeks[week]?.sold?.[id] ?? null;
+};
+
+export interface Moved { name: string; pos: number; points: number }
+/** Permanent transfers made for each gameweek. Free Hit squads are borrowed, so they are skipped. */
+export const transfersOf = (m: (typeof managers)[number]) => {
+  const list: { week: number; cost: number; signed: Moved[]; sold: Moved[] }[] = [];
+  let owned: Pick[] | null = null;
+  for (let week = 1; week <= WEEKS; week++) {
+    const squad = getSquad(m.player.id, week);
+    if (!squad || m.entries[week - 1]?.chip === 'Free Hit') continue;
+    const picks = [...squad.starters, ...squad.bench];
+    if (owned) {
+      const signed = picks.filter((p) => !owned!.some((o) => o.id === p.id));
+      const sold = owned.filter((o) => !picks.some((p) => p.id === o.id)).map((o) => ({ name: o.name, pos: o.pos, points: pointsOf(o.id, week) }));
+      // Without every sold player's points the comparison would be unfair.
+      if (signed.length && sold.every((o) => o.points !== null)) list.push({ week, cost: m.entries[week - 1]?.cost ?? 0, signed, sold: sold as Moved[] });
+    }
+    owned = picks;
+  }
+  return list;
+};
+
+/** The player who gave a manager the most points, captaincy included. */
+export const starOf = (managerId: number) => {
+  const totals: Record<number, { name: string; points: number; weeks: number }> = {};
+  for (let week = 1; week <= WEEKS; week++) {
+    getSquad(managerId, week)?.starters.concat(getSquad(managerId, week)!.bench).forEach((p) => {
+      if (!p.mult) return;
+      const t = (totals[p.id] ??= { name: p.name, points: 0, weeks: 0 });
+      t.points += p.points * p.mult;
+      t.weeks++;
+    });
+  }
+  return Object.values(totals).sort((a, b) => b.points - a.points)[0] ?? null;
+};
+
+/** The player who earned a manager the most in weeks when nobody else in the league had him. */
+export const secretOf = (managerId: number) => {
+  const totals: Record<number, { name: string; points: number; weeks: number }> = {};
+  for (let week = 1; week <= WEEKS; week++) {
+    const squad = getSquad(managerId, week);
+    if (!squad) continue;
+    const others = new Set(Object.entries(data.weeks[week].teams).flatMap(([id, t]) => (Number(id) === managerId ? [] : t.picks.map((p) => p[0]))));
+    [...squad.starters, ...squad.bench].forEach((p) => {
+      if (!p.mult || others.has(p.id)) return;
+      const t = (totals[p.id] ??= { name: p.name, points: 0, weeks: 0 });
+      t.points += p.points * p.mult;
+      t.weeks++;
+    });
+  }
+  const top = Object.values(totals).sort((a, b) => b.points - a.points)[0];
+  return top && top.points > 0 ? top : null;
 };
