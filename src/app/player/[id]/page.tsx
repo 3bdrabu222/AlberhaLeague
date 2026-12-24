@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { ChipTag } from '@/components/Bits';
+import { ChipTag, Move } from '@/components/Bits';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import PlayerCard from '@/components/PlayerCard';
 import PositionChart from '@/components/PositionChart';
 import SquadView from '@/components/SquadView';
 import { awardsOf } from '@/utils/awards';
+import { cardOf } from '@/utils/cards';
 import {
   CHIPS, SEASON_WEEKS, WEEKS, chipsLeft, getManager, headToHead, managers, odds, pct, weekAvg, weeksAr, weeksEn,
 } from '@/utils/league';
@@ -29,6 +31,7 @@ export default function PlayerProfile() {
 
   const name = translatePlayerName(m.player.name);
   const titles = awardsOf(m.player.id);
+  const card = cardOf(m.player.id);
   const left = chipsLeft(m);
   const scale = Math.max(m.best, ...weekAvg);
   const rivals = managers
@@ -102,6 +105,32 @@ export default function PlayerProfile() {
           </div>
         ))}
       </dl>
+
+      {card && (
+        <section className="card grid sm:grid-cols-[minmax(0,20rem)_1fr] gap-6 sm:gap-10 items-center">
+          <PlayerCard card={card} share className="w-full max-w-xs mx-auto" />
+          <div>
+            <h2 className="title">{tx('بطاقة اللاعب', 'Manager card')}</h2>
+            <p className="text-sm text-mute mb-3">
+              {tx('كل تقييم مقارنة ببقية الدوري، والمتوسط 75. السهم هو التغير بعد آخر جولة.', 'Each rating compares with the rest of the league, where 75 is average. Arrows show the change after the last gameweek.')}
+            </p>
+            <ul>
+              {card.skills.map((s) => (
+                <li key={s.key} className="flex items-center gap-4 border-b border-line last:border-0 py-2">
+                  <span className="num text-3xl w-10 text-center">{s.rating}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold">{tx(...s.name)}</span>
+                    <span className="block text-xs sm:text-sm text-mute">
+                      {tx(...s.about)}{s.raw !== null && <>: <span className="num text-base text-ink">{s.key === 'luck' ? s.raw : `${s.key === 'scoring' && s.raw > 0 ? '+' : ''}${s.raw.toFixed(1)}`}</span></>}
+                    </span>
+                  </span>
+                  <Move by={s.change} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {chase > 0 && (
         <section className="card flex items-center gap-5">

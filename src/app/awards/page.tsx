@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import PlayerAvatar from '@/components/PlayerAvatar';
+import PlayerCard from '@/components/PlayerCard';
 import { Award, awards } from '@/utils/awards';
+import { cards } from '@/utils/cards';
 import { WEEKS, getManager, stages } from '@/utils/league';
 
 export default function Awards() {
@@ -38,6 +40,20 @@ export default function Awards() {
         <h1 className="title-page">{tx('ألقاب الموسم', 'Season awards')}</h1>
         <p className="text-mute mt-1">{tx(`محسوبة حتى الجولة ${WEEKS}، وتنتقل من لاعب لآخر مع كل جولة جديدة.`, `Counted to gameweek ${WEEKS}. They change hands with every new gameweek.`)}</p>
       </div>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="title">{tx('بطاقات اللاعبين', 'Manager cards')}</h2>
+          <p className="text-sm text-mute">{tx('تتغير بعد كل جولة. اضغط البطاقة لترى سبب كل تقييم وتشاركها.', 'They change after every gameweek. Tap a card to see why, and to share it.')}</p>
+        </div>
+        <div className="flex gap-3 sm:gap-4 overflow-x-auto snap-x scroll-px-3 sm:scroll-px-0 pb-3 -mx-3 px-3 sm:mx-0 sm:px-0 [scrollbar-width:thin] [scrollbar-color:rgb(var(--line))_transparent]">
+          {cards.map((c) => (
+            <Link key={c.id} href={`/player/${c.id}`} className="shrink-0 w-44 sm:w-52 snap-start">
+              <PlayerCard card={c} />
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <section className="space-y-4">
         <h2 className="title">{tx('منصة الشرف', 'Hall of fame')}</h2>
