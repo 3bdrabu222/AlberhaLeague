@@ -211,6 +211,8 @@ export const countAr = (n: number, one: string, two: string, few: string, many: 
   const r = n % 100;
   return `${n} ${r >= 3 && r <= 10 ? few : many}`;
 };
+/** "By" is written differently before a digit and before a word. */
+export const byAr = (text: string) => (/^\d/.test(text) ? `بـ${text}` : `ب${text}`);
 export const pointsAr = (n: number) => countAr(n, 'نقطة واحدة', 'نقطتين', 'نقاط', 'نقطة');
 export const weeksAr = (n: number) => countAr(n, 'جولة واحدة', 'جولتين', 'جولات', 'جولة');
 export const managersAr = (n: number) => countAr(n, 'لاعب واحد', 'لاعبين اثنين', 'لاعبين', 'لاعباً');

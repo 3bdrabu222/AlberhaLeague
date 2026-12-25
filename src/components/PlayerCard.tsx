@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ManagerCard, Tier } from '@/utils/cards';
 import { WEEKS, getManager, league } from '@/utils/league';
+import { loadPhoto, sharePicture } from '@/utils/picture';
 
 /* Drawn on a canvas so the card on the page and the picture sent to the group are the same thing. */
 
@@ -15,15 +16,6 @@ const METAL: Record<Tier, { stops: string[]; ink: string; edge: string }> = {
   bronze: { stops: ['#F9D9BD', '#CE8B5A', '#8E5128'], ink: '#2E1507', edge: '#653413' },
 };
 const TIER: Record<Tier, [string, string]> = { gold: ['ذهبية', 'Gold'], silver: ['فضية', 'Silver'], bronze: ['برونزية', 'Bronze'] };
-
-const loadImage = (src: string) =>
-  new Promise<HTMLImageElement | null>((done) => {
-    const img = new Image();
-    img.onload = () => done(img);
-    img.onerror = () => done(null);
-    img.src = src;
-  });
-const loadPhoto = async (id: number) => (await loadImage(`/players/player-${id}.jpg`)) ?? loadImage(`/players/player-${id}.png`);
 
 /** Shield outline, `inset` pixels inside the canvas edge. */
 const outline = (ctx: CanvasRenderingContext2D, inset: number) => {
@@ -160,21 +152,7 @@ export default function PlayerCard({ card, share, className = '' }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card, language]);
 
-  const send = () =>
-    canvas.current?.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], `card-${card.id}-gw${WEEKS}.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
-        // Closing the share sheet rejects; nothing to do then.
-        await navigator.share({ files: [file] }).catch(() => {});
-        return;
-      }
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = file.name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    }, 'image/png');
+  const send = () => canvas.current && sharePicture(canvas.current, `card-${card.id}-gw${WEEKS}.png`);
 
   return (
     <div className={className}>

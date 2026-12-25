@@ -72,7 +72,11 @@ export const KINDS: Record<RegretKind, { icon: string; name: [string, string] }>
 };
 
 /** `you` speaks to the manager directly. */
-export const tellRegret = (r: Regret, you = false): [string, string] => ({
+export const tellRegret = ({ kind, bad: b, good: g }: Regret, you = false): [string, string] => {
+  // The invisible mark keeps a minus sign in front of its number inside Arabic text.
+  const fix = (p: Regret['bad']) => ({ name: p.name, points: p.points < 0 ? `\u200e${p.points}` : p.points });
+  const r = { bad: fix(b), good: fix(g) };
+  return ({
   captain: [
     `${you ? 'أعطيت' : 'أعطى'} الشارة لـ ${r.bad.name} (${r.bad.points})، وكان في ${you ? 'تشكيلتك' : 'تشكيلته'} ${r.good.name} (${r.good.points}).`,
     `Captained ${r.bad.name} (${r.bad.points}) with ${r.good.name} (${r.good.points}) in the team.`,
@@ -89,4 +93,5 @@ export const tellRegret = (r: Regret, you = false): [string, string] => ({
     `${you ? 'دفعت خصماً لتجيب' : 'دفع خصماً ليجيب'} ${r.bad.name} (${r.bad.points}) بدل ${r.good.name} (${r.good.points}).`,
     `Took a hit to bring in ${r.bad.name} (${r.bad.points}) for ${r.good.name} (${r.good.points}).`,
   ],
-}[r.kind] as [string, string]);
+}[kind] as [string, string]);
+};

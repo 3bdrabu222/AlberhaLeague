@@ -13,6 +13,7 @@ import {
   CHIP_DEADLINE, Manager, SEASON_WEEKS, WEEKS, chipsLeft, currentHalf, getManager, losersOf, managers, movement,
   odds, pct, pointsAr, pointsEn, weekAvg, weeksAr, weeksEn, winnersOf,
 } from '@/utils/league';
+import { issue } from '@/utils/paper';
 
 export default function Home() {
   const { tx, translatePlayerName } = useLanguage();
@@ -80,10 +81,16 @@ export default function Home() {
         ))}
       </section>
 
-      <nav aria-label={tx('صفحات الموسم', 'Season extras')} className="grid sm:grid-cols-3 gap-3 sm:gap-4">
+      <nav aria-label={tx('صفحات الموسم', 'Season extras')} className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+        <Link href="/paper" className="sm:col-span-2 rounded-xl bg-[#F8DFD2] text-[#1E1210] p-4 sm:p-6 hover:opacity-90 transition-opacity">
+          <span className="block text-sm font-bold text-[#A61E17]">{tx(`جريدة الدوري، العدد ${WEEKS}`, `The League Times, issue ${WEEKS}`)}</span>
+          <span className="block font-display text-3xl sm:text-4xl leading-tight">{tx(...issue().lead.headline)}</span>
+          <span className="block mt-1 text-sm font-semibold underline underline-offset-4">{tx('اقرأ العدد', 'Read the issue')}</span>
+        </Link>
         {([
           ['/cup', '🏆', tx('كأس الدوري', 'The league cup'), tx('خروج المغلوب بين الأصحاب', 'Knockout among friends')],
           ['/regrets', '🏛️', tx('متحف الندم', 'The regret museum'), tx('أغلى القرارات الخاطئة', 'The costliest mistakes')],
+          ['/twins', '🧬', tx('توأمك في الدوري', 'Your league twin'), tx('من يشبهك؟ ومن يقلّدك؟', 'Who is like you, and who copies you?')],
           ['/wrapped', '🎬', tx('شريط الموسم', 'Season wrapped'), tx('قصة كل لاعب في دقيقة', 'Every story in a minute')],
         ] as const).map(([href, icon, title, text]) => (
           <Link key={href} href={href} className="card !p-4 flex items-center gap-4 hover:border-lime transition-colors">
