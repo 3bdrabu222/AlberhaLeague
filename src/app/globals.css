@@ -112,3 +112,18 @@
   from { width: 0; }
   to { width: 100%; }
 }
+@keyframes grow {
+  from { transform: scaleY(0); }
+}
+@keyframes spot {
+  50% { transform: scale(1.12); opacity: 0.45; }
+}
+@keyframes curtain-left {
+  to { transform: translateX(-100%); }
+}
+@keyframes curtain-right {
+  to { transform: translateX(100%); }
+}
+@keyframes confetti {
+  to { transform: translateY(110vh) rotate(900deg); }
+}

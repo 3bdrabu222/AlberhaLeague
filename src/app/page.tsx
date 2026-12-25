@@ -66,6 +66,13 @@ export default function Home() {
 
       <LiveBar />
 
+      {left <= 0 && (
+        <Link href="/gala" className="block rounded-xl bg-[#3A0A16] text-[#FFF3E4] p-5 sm:p-8 hover:opacity-90 transition-opacity">
+          <span className="block font-display text-3xl sm:text-4xl leading-tight">🎭 {tx('حفل نهاية الموسم جاهز', 'The end of season awards are ready')}</span>
+          <span className="block mt-1">{tx('اجمع القروب، وافتح الستار.', 'Gather the group and open the curtain.')}</span>
+        </Link>
+      )}
+
       <RaceTrack />
 
       <section className="grid sm:grid-cols-3 gap-3 sm:gap-4">

@@ -42,7 +42,7 @@ const signingsOf = (m: Manager): Signing[] => {
   }
   return list;
 };
-const signings: Record<number, Signing[]> = Object.fromEntries(managers.map((m) => [m.player.id, signingsOf(m)]));
+export const signings: Record<number, Signing[]> = Object.fromEntries(managers.map((m) => [m.player.id, signingsOf(m)]));
 
 export interface Copy { id: number; from: number; week: number; after: number; name: string; points: number }
 /** One entry for every manager who had signed the player shortly before, newest first. */
