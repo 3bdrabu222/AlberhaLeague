@@ -6,11 +6,11 @@ import { get } from '../../../../scripts/syncSquads';
 /* League settings and season changes. Writes project files, so it only works on your own computer. */
 
 const DATA = path.join(process.cwd(), 'src/data');
-const FILES = ['league', 'players', 'weeks', 'squads', 'fplTeams'] as const;
+const FILES = ['league', 'players', 'weeks', 'squads', 'scores', 'fplTeams'] as const;
 const file = (name: string) => path.join(DATA, `${name}.json`);
 const read = (name: string) => JSON.parse(fs.readFileSync(file(name), 'utf8'));
 const write = (name: string, value: unknown) =>
-  fs.writeFileSync(file(name), name === 'squads' ? JSON.stringify(value) : JSON.stringify(value, null, 2));
+  fs.writeFileSync(file(name), name === 'squads' || name === 'scores' ? JSON.stringify(value) : JSON.stringify(value, null, 2));
 
 const fail = (code: string, status = 400) => NextResponse.json({ error: code }, { status });
 
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       if (!last || played > 0) return fail('cannot-undo', 409);
       const archive = path.join(DATA, 'archive', `${last.file}.json`);
       const saved = JSON.parse(fs.readFileSync(archive, 'utf8'));
-      FILES.forEach((name) => write(name, saved[name]));
+      FILES.forEach((name) => write(name, saved[name] ?? {}));
       write('seasons', seasons);
       fs.unlinkSync(archive);
       writeManifest(saved.league.name);
@@ -119,6 +119,7 @@ export async function POST(request: NextRequest) {
     if (isNew) {
       write('weeks', {});
       write('squads', { players: {}, weeks: {} });
+      write('scores', {});
     }
     write('league', { name, season, chipDeadline, fplLeague: Number(body.fplLeague) || null });
     write('fplTeams', Object.fromEntries(players.flatMap((p, i) => (form[i].fplId ? [[p.id, form[i].fplId]] : []))));

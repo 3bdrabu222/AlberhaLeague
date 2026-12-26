@@ -112,6 +112,10 @@ export default function Home() {
             <span><span className="block font-display text-2xl leading-tight">{title}</span><span className="text-sm text-mute">{text}</span></span>
           </Link>
         ))}
+        <Link href="/lazy" className="card !p-4 sm:col-span-2 flex items-center gap-4 hover:border-lime transition-colors">
+          <span className="text-4xl" aria-hidden>🦥</span>
+          <span><span className="block font-display text-2xl leading-tight">{tx('نسختك الكسولة', 'Your lazy twin')}</span><span className="text-sm text-mute">{tx('ماذا لو نمت بعد جولة معينة؟', 'What if you had fallen asleep after a gameweek?')}</span></span>
+        </Link>
       </nav>
 
       <div className="grid lg:grid-cols-2 gap-6 items-start">

@@ -36,6 +36,30 @@ async function pool(jobs, size = 6) {
   }));
 }
 
+/**
+ * Points and minutes in every final week of everyone who had been in a squad by then, so the
+ * lazy twin can fall asleep after any gameweek. { week: { player: [points, minutes] } }
+ */
+async function syncScores(weeks, root = process.cwd()) {
+  const file = path.join(root, 'src/data/scores.json');
+  const scores = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  const seen = new Set();
+  const jobs = [];
+  Object.keys(weeks).map(Number).sort((a, b) => a - b).forEach((w) => {
+    Object.values(weeks[w].teams).forEach((t) => t.picks.forEach(([id]) => seen.add(id)));
+    if (!weeks[w].final || scores[w]) return;
+    const ids = [...seen];
+    jobs.push(async () => {
+      const live = await get(`event/${w}/live/`);
+      if (!live) return;
+      const stats = Object.fromEntries(live.elements.map((e) => [e.id, e.stats]));
+      scores[w] = Object.fromEntries(ids.map((id) => [id, [stats[id]?.total_points ?? 0, stats[id]?.minutes ?? 0]]));
+    });
+  });
+  await pool(jobs);
+  if (jobs.length) fs.writeFileSync(file, JSON.stringify(scores));
+}
+
 async function syncSquads(root = process.cwd()) {
   const file = path.join(root, 'src/data/squads.json');
   const entries = JSON.parse(fs.readFileSync(path.join(root, 'src/data/fplTeams.json'), 'utf8'));
@@ -92,6 +116,7 @@ async function syncSquads(root = process.cwd()) {
     if (e && !players[id]) players[id] = { name: e.web_name, club: club[e.team], pos: e.element_type };
   })));
 
+  await syncScores(weeks, root);
   fs.writeFileSync(file, JSON.stringify({ players, weeks }));
   return todo.map((e) => e.id);
 }
@@ -118,7 +143,7 @@ async function fetchWeek(week, root = process.cwd()) {
   return { status: event.finished && event.data_checked ? 'final' : 'live', linked: Object.keys(entries).map(Number), rows: rows.filter(Boolean) };
 }
 
-module.exports = { get, syncSquads, fetchWeek };
+module.exports = { syncScores, get, syncSquads, fetchWeek };
 
 if (require.main === module) {
   syncSquads()
