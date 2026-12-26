@@ -17,7 +17,7 @@ export default function Rankings() {
   const { tx, translatePlayerName, translateTeamName } = useLanguage();
   const { data, table } = useLive();
   // The table right now during a gameweek, the saved one otherwise.
-  const rows = table ?? managers.map((m) => ({ m, points: m.entries[WEEKS - 1]?.net, total: m.total, gap: m.gap, rank: m.ranks[WEEKS - 1], move: movement(m) }));
+  const rows = table ?? managers.map((m) => ({ m, points: m.entries[WEEKS - 1]?.net, cost: m.entries[WEEKS - 1]?.cost ?? 0, total: m.total, gap: m.gap, rank: m.ranks[WEEKS - 1], move: movement(m) }));
   const th = 'py-3 px-2 text-xs sm:text-sm font-semibold text-mute';
 
   return (
@@ -39,7 +39,7 @@ export default function Rankings() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ m, points, total, gap, rank, move }) => {
+            {rows.map(({ m, points, cost, total, gap, rank, move }) => {
               return (
                 <tr key={m.player.id} className="border-b border-line last:border-0 hover:bg-raise/50">
                   <td className="text-center px-2">
@@ -64,7 +64,7 @@ export default function Rankings() {
                       ))}
                     </div>
                   </td>
-                  <td className="text-center px-2"><span className="num text-xl">{points ?? '–'}</span></td>
+                  <td className="text-center px-2"><span className="num text-xl">{points === undefined ? '–' : points + cost}</span>{cost > 0 && <span className="block text-xs text-down whitespace-nowrap">{tx(`خصم ${cost}`, `hit -${cost}`)}</span>}</td>
                   <td className="text-center px-2 hidden sm:table-cell"><span className="num text-xl text-mute">{gap ? `-${gap}` : '–'}</span></td>
                   <td className="text-center px-2"><span className="num text-3xl text-lime">{total}</span></td>
                 </tr>

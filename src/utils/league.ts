@@ -71,6 +71,8 @@ export const weeks: Entry[][] = Array.from({ length: WEEKS }, (_, i) => {
 });
 
 export const weekAvg = weeks.map((w) => mean(w.map((e) => e.net)));
+/** Average as the official site shows points: before transfer hits. */
+export const weekGrossAvg = weeks.map((w) => mean(w.map((e) => e.gross)));
 export const winnersOf = (week: number) => weeks[week - 1].filter((e) => e.rank === 1);
 export const losersOf = (week: number) => {
   const low = Math.min(...weeks[week - 1].map((e) => e.net));

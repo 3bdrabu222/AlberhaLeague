@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
-  WEEKS, chipPlays, losersOf, managers, movement, pointsAr, pointsEn, weekAvg, weeks, winnersOf,
+  WEEKS, chipPlays, losersOf, managers, movement, pointsAr, pointsEn, weekGrossAvg, weeks, winnersOf,
 } from '@/utils/league';
 
 /** Auto-written gameweek report, ready for the group chat. */
@@ -33,7 +33,7 @@ export default function Recap({ week = WEEKS }: { week?: number }) {
         ? tx(`، والفارق عن الثاني ${pointsAr(margin)}. جولة من طرف واحد!`, `, ${margin} clear of second. No contest!`)
         : margin > 0 ? tx(`، بفارق ${pointsAr(margin)} فقط`, `, by just ${margin}`) : ''),
     `🥄 ${tx('الملعقة الخشبية', 'Wooden spoon')}: ${names(low.map((e) => e.id))} (${low[0].net})`,
-    `📊 ${tx('متوسط الجولة', 'Average')}: ${Math.round(weekAvg[week - 1])}`,
+    `📊 ${tx('متوسط الجولة', 'Average')}: ${Math.round(weekGrossAvg[week - 1])}`,
     ...(movement(climber, week) > 0
       ? [`🚀 ${tx('أكبر صعود', 'Biggest climb')}: ${name(climber.player.id)} (${climber.ranks[week - 2]} ← ${climber.ranks[week - 1]})`.replace('←', tx('←', '→'))]
       : []),

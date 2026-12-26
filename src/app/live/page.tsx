@@ -104,8 +104,9 @@ export default function LivePage() {
                     {t.chip && LIVE_CHIP[t.chip] && <span className="block mt-1"><ChipTag chip={LIVE_CHIP[t.chip]} /></span>}
                   </span>
                   <span className="text-center">
-                    <span className="num text-3xl text-lime block leading-none">{t.points}</span>
-                    <span className="text-xs text-mute">{t.cost ? tx(`بعد خصم ${t.cost}`, `after -${t.cost}`) : tx('الجولة', 'GW')}</span>
+                    <span className="num text-3xl text-lime block leading-none">{t.points + t.cost}</span>
+                    <span className="text-xs text-mute">{tx('الجولة', 'GW')}</span>
+                    {t.cost > 0 && <span className="block text-xs text-down whitespace-nowrap">{tx(`خصم ${t.cost}`, `hit -${t.cost}`)}</span>}
                   </span>
                   <span className="text-center w-14">
                     <span className="num text-2xl block leading-none">{t.total}</span>
@@ -121,7 +122,7 @@ export default function LivePage() {
             );
           })}
         </ol>
-        <p className="text-xs text-mute mt-3">{tx('اضغط على أي لاعب لترى تشكيلته. البونص والتبديلات التلقائية متوقعة حتى تُعتمد النتيجة.', 'Tap a manager for the lineup. Bonus and automatic substitutions are provisional until results are final.')}</p>
+        <p className="text-xs text-mute mt-3">{tx('اضغط على أي لاعب لترى تشكيلته. النقاط كما في الموقع الرسمي: البونص والتبديلات التلقائية تظهر عندما يعتمدها، وخصم الانتقالات يُطرح من مجموع الموسم. ترتيب الجولة بعد الخصم.', 'Tap a manager for the lineup. Points match the official site: bonus and automatic substitutions appear once it adds them, and transfer hits come off the season total. The gameweek order is after hits.')}</p>
       </section>
 
       <div className="grid md:grid-cols-2 gap-4 items-start">

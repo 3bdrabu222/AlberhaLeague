@@ -53,16 +53,12 @@ async function liveData(entries) {
       phase: f.finished || f.finished_provisional ? 'done' : f.started ? 'playing' : 'waiting',
     })),
     teams: teams.filter(Boolean).map(({ id, now, before }) => {
-      const official = settled || now.automatic_subs.length > 0;
-      const { players, points } = scoreTeam({
-        picks: now.picks, state, pos, chip: now.active_chip,
-        settled: official,
-      });
+      const { players, points } = scoreTeam(now.picks, state);
       const cost = now.entry_history.event_transfers_cost;
       return {
         id, before, cost, chip: now.active_chip, points: points - cost, total: before + points - cost,
         players: players.map((p, i) => ({
-          ...p, benched: official || now.active_chip === 'bboost' ? i >= 11 : p.mult === 0, name: info[p.id].web_name, club: club[info[p.id].team], pos: pos[p.id],
+          ...p, cameOn: now.automatic_subs.some((s) => s.element_in === p.id), benched: i >= 11, name: info[p.id].web_name, club: club[info[p.id].team], pos: pos[p.id],
           goals: stats[p.id]?.goals_scored ?? 0, assists: stats[p.id]?.assists ?? 0,
         })),
       };

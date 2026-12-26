@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ChipTag } from '@/components/Bits';
-import { getManager, weekAvg, weeks } from '@/utils/league';
+import { getManager, weekGrossAvg, weeks } from '@/utils/league';
 import { Pick, getSquad, isFinal } from '@/utils/squads';
 
 interface Kit { body: string; sleeve: string; trim: string; stripe?: string }
@@ -200,16 +200,16 @@ export default function SquadView({ managerId, week }: { managerId: number; week
       {entry && (
         <div className="max-w-md mx-auto mb-5">
         <div className="grid grid-cols-3 items-center">
-          {stat(tx('متوسط دورينا', 'League average'), Math.round(weekAvg[week - 1]))}
+          {stat(tx('متوسط دورينا', 'League average'), Math.round(weekGrossAvg[week - 1]))}
           <div className="rounded-xl bg-lime text-on-lime text-center py-2">
-            <div className="num text-5xl sm:text-6xl leading-none">{entry.net}</div>
+            <div className="num text-5xl sm:text-6xl leading-none">{entry.gross}</div>
             <div className="text-xs sm:text-sm font-semibold">
               {entry.cost > 0
-                ? <><span className="num">{entry.gross} - {entry.cost}</span> {tx('خصم', 'hit')}</>
+                ? tx(`خصم ${entry.cost} من المجموع`, `-${entry.cost} off the total`)
                 : tx('نقاط الجولة', 'Points')}
             </div>
           </div>
-          {stat(tx('الأعلى في دورينا', 'League best'), weeks[week - 1][0].net)}
+          {stat(tx('الأعلى في دورينا', 'League best'), Math.max(...weeks[week - 1].map((e) => e.gross)))}
         </div>
         {entry.chip && (
           <div className="mt-3 text-center">

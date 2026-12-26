@@ -8,14 +8,14 @@ import PlayerAvatar from '@/components/PlayerAvatar';
 import WeekSquads from '@/components/WeekSquads';
 import LiveBar from '@/components/LiveBar';
 import Recap from '@/components/Recap';
-import { WEEKS, getManager, movement, weekAvg, weeks } from '@/utils/league';
+import { WEEKS, getManager, movement, weekGrossAvg, weeks } from '@/utils/league';
 
 export default function Weekly() {
   const { tx, translatePlayerName } = useLanguage();
   const [week, setWeek] = useState(WEEKS);
   const rows = weeks[week - 1];
-  const top = rows[0].net;
-  const avg = weekAvg[week - 1];
+  const top = Math.max(...rows.map((e) => e.gross));
+  const avg = weekGrossAvg[week - 1];
 
   return (
     <div className="space-y-6">
@@ -51,22 +51,22 @@ export default function Weekly() {
                       {e.chip && <ChipTag chip={e.chip} />}
                       {e.cost > 0 && (
                         <span className="text-xs text-down">
-                          <span className="num text-sm">{e.gross} - {e.cost}</span> {tx('خصم انتقالات', 'transfer hit')}
+                          {tx(`خصم ${e.cost} من المجموع`, `-${e.cost} off the total`)}
                         </span>
                       )}
                     </div>
                     <div className="h-2 rounded-full bg-raise overflow-hidden">
-                      <div className={`h-full rounded-full transition-[width] duration-500 ${e.net >= avg ? 'bg-lime' : 'bg-mute'}`} style={{ width: `${Math.max(0, (e.net / top) * 100)}%` }} />
+                      <div className={`h-full rounded-full transition-[width] duration-500 ${e.gross >= avg ? 'bg-lime' : 'bg-mute'}`} style={{ width: `${Math.max(0, (e.gross / top) * 100)}%` }} />
                     </div>
                   </div>
                   <span className="w-8 text-center">{week > 1 && <Move by={movement(m, week)} />}</span>
-                  <span className="num text-3xl w-12 text-end">{e.net}</span>
+                  <span className="num text-3xl w-12 text-end">{e.gross}</span>
                 </li>
               );
             })}
           </ul>
           <p className="px-3 sm:px-6 py-3 text-xs text-mute">
-            {tx(`متوسط الجولة ${avg.toFixed(1)}. الأشرطة المضيئة فوق المتوسط، والسهم يبين التغير في الترتيب العام.`, `Average ${avg.toFixed(1)}. Bright bars beat it; arrows show movement in the overall table.`)}
+            {tx(`متوسط الجولة ${avg.toFixed(1)}. الأشرطة المضيئة فوق المتوسط، والسهم يبين التغير في الترتيب العام. ترتيب الجولة بعد خصم الانتقالات.`, `Average ${avg.toFixed(1)}. Bright bars beat it; arrows show movement in the overall table. The gameweek order is after transfer hits.`)}
           </p>
         </section>
         <Recap week={week} />

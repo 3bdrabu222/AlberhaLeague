@@ -8,7 +8,7 @@ export interface LivePlayer {
   id: number; name: string; club: string; pos: number; mult: number; role: 'C' | 'V' | null; cameOn: boolean; benched: boolean;
   points: number; minutes: number; phase: Phase; goals: number; assists: number;
 }
-export interface LiveTeam { id: number; before: number; cost: number; chip: string | null; points: number; total: number; players: LivePlayer[] }
+export interface LiveTeam { id: number; before: number; cost: number; chip: string | null; /** After the transfer hit; the official site shows points + cost. */ points: number; total: number; players: LivePlayer[] }
 export interface Live {
   week: number | null; settled: boolean; updated: string;
   upcoming: { week: number; deadline: string } | null;
@@ -18,7 +18,7 @@ export interface Live {
 export const LIVE_CHIP: Record<string, Chip> = { wildcard: 'Wildcard', bboost: 'Bench Boost', freehit: 'Free Hit', '3xc': 'Triple Captain' };
 
 /** One manager in the table as it stands right now. */
-export interface LiveRow { m: Manager; points: number; total: number; gap: number; rank: number; move: number; chip: Chip | null }
+export interface LiveRow { m: Manager; points: number; cost: number; total: number; gap: number; rank: number; move: number; chip: Chip | null }
 
 interface LiveState {
   data: Live | null;
@@ -60,7 +60,7 @@ function buildTable(live: Live): LiveRow[] | null {
     const t = live.teams.find((x) => x.id === m.player.id);
     if (!t) return null;
     const rank = rankIn(live.teams, (x) => x.total, t);
-    return { m, points: t.points, total: t.total, gap: top - t.total, rank, move: rankIn(live.teams, (x) => x.before, t) - rank, chip: (t.chip && LIVE_CHIP[t.chip]) || null };
+    return { m, points: t.points, cost: t.cost, total: t.total, gap: top - t.total, rank, move: rankIn(live.teams, (x) => x.before, t) - rank, chip: (t.chip && LIVE_CHIP[t.chip]) || null };
   });
   // A table with someone missing would be wrong, so keep the saved one.
   if (rows.some((r) => !r)) return null;
