@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { compareSquads } from '@/utils/squads';
-import { WEEKS, Manager, getManager, headToHead, managers, weeks } from '@/utils/league';
+import { WEEKS, Manager, getManager, headToHead, managers, pointsAr, pointsEn, weeks } from '@/utils/league';
 
 export default function Compare() {
   const { tx, translatePlayerName } = useLanguage();
@@ -13,6 +13,8 @@ export default function Compare() {
   const A = getManager(a)!;
   const B = getManager(b)!;
   const duel = headToHead(A, B);
+  const gap = Math.abs(A.total - B.total);
+  const leader = A.total >= B.total ? A : B;
   const squads = compareSquads(a, b, WEEKS);
   const name = (m: Manager) => translatePlayerName(m.player.name);
 
@@ -44,6 +46,7 @@ export default function Compare() {
         {managers.map((o) => <option key={o.player.id} value={o.player.id}>{name(o)}</option>)}
       </select>
       <span className={`num text-7xl sm:text-8xl leading-none ${ahead ? 'text-lime' : 'text-mute'}`}>{score}</span>
+      <span className="text-sm text-mute -mt-2">{tx('جولات تفوّق فيها', 'gameweeks won')}</span>
     </div>
   );
 
@@ -59,6 +62,11 @@ export default function Compare() {
           {side(A, 'a', duel.winA, duel.winA > duel.winB)}
           {side(B, 'b', duel.winB, duel.winB > duel.winA)}
         </div>
+        <p className="rounded-lg bg-raise px-4 py-3 mb-4 text-center font-bold sm:text-lg">
+          {gap
+            ? <>{tx(`${name(leader)} متقدم بفارق `, `${name(leader)} leads by `)}<span className="text-lime">{tx(pointsAr(gap), pointsEn(gap))}</span></>
+            : tx('متعادلان في مجموع النقاط', 'Level on total points')}
+        </p>
         {duel.draws > 0 && <p className="text-center text-sm text-mute mb-4">{tx(`التعادلات: ${duel.draws}`, `Draws: ${duel.draws}`)}</p>}
 
         {/* Week-by-week margin: above the line for one manager, below for the other */}
