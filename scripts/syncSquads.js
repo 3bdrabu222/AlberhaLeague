@@ -37,17 +37,18 @@ async function pool(jobs, size = 6) {
 }
 
 /**
- * Points and minutes in every final week of everyone who had been in a squad by then, so the
+ * Points and minutes in every week of everyone who had been in a squad by then, so the
  * lazy twin can fall asleep after any gameweek. { week: { player: [points, minutes] } }
+ * `changed`: weeks to fetch again because their lineups were.
  */
-async function syncScores(weeks, root = process.cwd()) {
+async function syncScores(weeks, root = process.cwd(), changed = []) {
   const file = path.join(root, 'src/data/scores.json');
   const scores = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
   const seen = new Set();
   const jobs = [];
   Object.keys(weeks).map(Number).sort((a, b) => a - b).forEach((w) => {
     Object.values(weeks[w].teams).forEach((t) => t.picks.forEach(([id]) => seen.add(id)));
-    if (!weeks[w].final || scores[w]) return;
+    if (scores[w] && !changed.includes(w)) return;
     const ids = [...seen];
     jobs.push(async () => {
       const live = await get(`event/${w}/live/`);
@@ -76,6 +77,8 @@ async function syncSquads(root = process.cwd()) {
 
   await pool(todo.flatMap((event) => {
     const week = { final: Boolean(event.finished && event.data_checked), teams: {} };
+    // Saved before it was official (see autoWeek.js), and still not official.
+    if (weeks[event.id]?.early && !week.final) week.early = true;
     weeks[event.id] = week;
     const live = get(`event/${event.id}/live/`);
     live.catch(() => {}); // reported by the jobs awaiting it
@@ -100,7 +103,7 @@ async function syncSquads(root = process.cwd()) {
 
   // What players sold in the last two gameweeks scored without their old owners (the regret museum).
   const owned = (w) => new Set(Object.values(weeks[w]?.teams ?? {}).flatMap((t) => t.picks.map(([id]) => id)));
-  await pool(Object.keys(weeks).map(Number).filter((w) => weeks[w].final && !weeks[w].sold).map((w) => async () => {
+  await pool(Object.keys(weeks).map(Number).filter((w) => !weeks[w].sold).map((w) => async () => {
     const now = owned(w);
     const gone = [...new Set([...owned(w - 1), ...owned(w - 2)])].filter((id) => !now.has(id));
     const scores = gone.length ? await get(`event/${w}/live/`) : null;
@@ -116,7 +119,7 @@ async function syncSquads(root = process.cwd()) {
     if (e && !players[id]) players[id] = { name: e.web_name, club: club[e.team], pos: e.element_type };
   })));
 
-  await syncScores(weeks, root);
+  await syncScores(weeks, root, todo.map((e) => e.id));
   fs.writeFileSync(file, JSON.stringify({ players, weeks }));
   return todo.map((e) => e.id);
 }

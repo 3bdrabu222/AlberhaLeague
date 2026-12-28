@@ -224,7 +224,7 @@ export default function SquadView({ managerId, week }: { managerId: number; week
       <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-mute">
         <span>{tx('قيمة الفريق', 'Team value')} <span className="num text-base text-ink">£{squad.value.toFixed(1)}m</span></span>
         <span>{tx('الترتيب العالمي', 'World rank')} <span className="num text-base text-ink">{squad.rank.toLocaleString('en-US')}</span></span>
-        {!isFinal(week) && <span className="text-gold">{tx('نقاط الجولة غير نهائية بعد', 'Points not final yet')}</span>}
+        {!isFinal(week) && <span className="text-gold">{tx('بانتظار الاعتماد الرسمي للجولة', 'Waiting for the official confirmation')}</span>}
       </p>
     </div>
   );

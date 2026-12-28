@@ -10,7 +10,7 @@ export function useLiveStatus() {
   const { data, playing, over } = useLive();
   if (playing) return tx('مباشر الآن', 'Live now');
   if (data?.settled) return tx('نتيجة نهائية', 'Final');
-  if (over) return tx('انتهت المباريات، والنقاط قيد المراجعة', 'Matches over, points under review');
+  if (over) return tx('انتهت المباريات، وننتظر اعتماد النتيجة رسمياً', 'Matches over, waiting for the official result');
   return data?.fixtures?.some((f) => f.phase !== 'waiting') ? tx('بين المباريات', 'Between matches') : tx('لم تبدأ المباريات بعد', 'Matches have not started');
 }
 

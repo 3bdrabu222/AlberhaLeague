@@ -20,7 +20,7 @@ export default function Header() {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, tx } = useLanguage();
-  const { open, playing } = useLive();
+  const { open, playing, over } = useLive();
 
   const words = league.name.split(' ');
   const lastWord = words.length > 1 ? words[words.length - 1] : league.name;
@@ -59,8 +59,8 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {/* Only while a gameweek is running */}
-            {open && <Link href="/live" aria-current={pathname === '/live' ? 'page' : undefined} className={`btn !px-3 ${pathname === '/live' ? 'bg-lime text-on-lime' : 'bg-raise text-ink hover:bg-line'}`}>
+            {/* From the deadline until the last match ends */}
+            {open && !over && <Link href="/live" aria-current={pathname === '/live' ? 'page' : undefined} className={`btn !px-3 ${pathname === '/live' ? 'bg-lime text-on-lime' : 'bg-raise text-ink hover:bg-line'}`}>
               <span className={`w-2 h-2 rounded-full bg-down ${playing ? 'animate-pulse' : ''}`} aria-hidden />
               {tx('مباشر', 'Live')}
             </Link>}

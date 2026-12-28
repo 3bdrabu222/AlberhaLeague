@@ -1,10 +1,10 @@
 name: Update gameweek
 
-# Checks the official site every three hours and saves a gameweek once it is final.
+# Checks the official site every half hour (GitHub skips some of the runs) and saves a gameweek once it is over.
 # To run it now: Actions > Update gameweek > Run workflow
 on:
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 
 permissions:

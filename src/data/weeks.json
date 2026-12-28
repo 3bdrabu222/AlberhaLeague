@@ -918,5 +918,63 @@
       "property": "None",
       "negatives": 0
     }
+  ],
+  "week17": [
+    {
+      "playerId": 5,
+      "playerName": "Ayman Mohammed",
+      "teamName": "AA12",
+      "points": 85,
+      "property": "None",
+      "negatives": 0
+    },
+    {
+      "playerId": 1,
+      "playerName": "Ahmed Mohammed",
+      "teamName": "سنقر لا تسرق",
+      "points": 84,
+      "property": "None",
+      "negatives": 0
+    },
+    {
+      "playerId": 6,
+      "playerName": "Abdurabu Saleh",
+      "teamName": "The Red Team",
+      "points": 66,
+      "property": "None",
+      "negatives": 0
+    },
+    {
+      "playerId": 7,
+      "playerName": "Ahmed Mosab",
+      "teamName": "LeoAhmed",
+      "points": 58,
+      "property": "None",
+      "negatives": 0
+    },
+    {
+      "playerId": 2,
+      "playerName": "Osama Mohammed",
+      "teamName": "SecretDoor",
+      "points": 51,
+      "property": "None",
+      "negatives": 0
+    },
+    {
+      "playerId": 4,
+      "playerName": "Ahmed Salah",
+      "teamName": "The Dark Passenger",
+      "points": 50,
+      "property": "None",
+      "negatives": 0
+    },
+    {
+      "playerId": 3,
+      "playerName": "Saad Saleh",
+      "teamName": "1st of His Name⚔️",
+      "points": 49,
+      "property": "None",
+      "negatives": 0
+    }
   ]
 }

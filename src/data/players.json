@@ -5,49 +5,49 @@
       "name": "Abdurabu Saleh",
       "nameAr": "عبدربه صالح",
       "teamName": "The Red Team",
-      "totalPoints": 1088
+      "totalPoints": 1154
     },
     {
       "id": 1,
       "name": "Ahmed Mohammed",
       "nameAr": "أحمد محمد",
       "teamName": "سنقر لا تسرق",
-      "totalPoints": 1028
-    },
-    {
-      "id": 2,
-      "name": "Osama Mohammed",
-      "nameAr": "أسامة محمد",
-      "teamName": "SecretDoor",
-      "totalPoints": 999
+      "totalPoints": 1112
     },
     {
       "id": 5,
       "name": "Ayman Mohammed",
       "nameAr": "أيمن محمد",
       "teamName": "AA12",
-      "totalPoints": 998
+      "totalPoints": 1083
+    },
+    {
+      "id": 2,
+      "name": "Osama Mohammed",
+      "nameAr": "أسامة محمد",
+      "teamName": "SecretDoor",
+      "totalPoints": 1050
     },
     {
       "id": 4,
       "name": "Ahmed Salah",
       "nameAr": "أحمد صلاح",
       "teamName": "The Dark Passenger",
-      "totalPoints": 991
+      "totalPoints": 1041
     },
     {
       "id": 3,
       "name": "Saad Saleh",
       "nameAr": "سعد صالح",
       "teamName": "1st of His Name⚔️",
-      "totalPoints": 944
+      "totalPoints": 993
     },
     {
       "id": 7,
       "name": "Ahmed Mosab",
       "nameAr": "أحمد مصعب",
       "teamName": "LeoAhmed",
-      "totalPoints": 914
+      "totalPoints": 972
     }
   ]
 }
