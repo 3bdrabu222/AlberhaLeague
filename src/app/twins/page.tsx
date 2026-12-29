@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { WEEKS, byAr, countAr, getManager, managers, weeksAr, weeksEn } from '@/utils/league';
 import { compareSquads } from '@/utils/squads';
@@ -47,7 +48,7 @@ export default function Twins() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx('توأمك في الدوري', 'Your league twin')}</h1>
+        <PageTitle>{tx('توأمك في الدوري', 'Your league twin')}</PageTitle>
         <p className="text-mute mt-1">{tx('من يفكر مثلك؟ ومن ينظر في ورقتك؟', 'Who thinks like you? And who peeks at your paper?')}</p>
       </div>
 
@@ -83,7 +84,7 @@ export default function Twins() {
                 <PlayerAvatar player={player(l.id)} size="xs" />
                 <span className="w-24 sm:w-32 text-sm font-semibold">{name(l.id)}</span>
                 <span className="flex-1 h-3 rounded-full bg-raise overflow-hidden">
-                  <span className={`block h-full rounded-full ${i ? 'bg-mute' : 'bg-lime'}`} style={{ width: `${share(l.avg)}%` }} />
+                  <span data-bar className={`block h-full rounded-full ${i ? 'bg-mute' : 'bg-lime'}`} style={{ width: `${share(l.avg)}%` }} />
                 </span>
                 <span className="num text-xl w-12 text-end">{share(l.avg)}%</span>
               </li>

@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
 import PastSeasons from '@/components/PastSeasons';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { WEEKS, league, managers } from '@/utils/league';
 
@@ -16,7 +17,7 @@ export default function SeasonGate({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-6">
       <div className="text-center py-6">
-        <h1 className="title-page">{tx(`موسم ${league.season} على وشك البداية`, `Season ${league.season} is about to start`)}</h1>
+        <PageTitle>{tx(`موسم ${league.season} على وشك البداية`, `Season ${league.season} is about to start`)}</PageTitle>
         <p className="text-mute mt-1">{tx('الكل على خط الانطلاق. تظهر النتائج بعد الجولة الأولى.', 'Everyone is on the start line. Results appear after gameweek 1.')}</p>
       </div>
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">

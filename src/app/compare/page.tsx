@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageTitle, Score } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { compareSquads } from '@/utils/squads';
 import { WEEKS, Manager, getManager, headToHead, managers, pointsAr, pointsEn, weeks } from '@/utils/league';
@@ -45,7 +46,7 @@ export default function Compare() {
       >
         {managers.map((o) => <option key={o.player.id} value={o.player.id}>{name(o)}</option>)}
       </select>
-      <span className={`num text-7xl sm:text-8xl leading-none ${ahead ? 'text-lime' : 'text-mute'}`}>{score}</span>
+      <span className={`num text-7xl sm:text-8xl leading-none ${ahead ? 'text-lime' : 'text-mute'}`}><Score value={score} /></span>
       <span className="text-sm text-mute -mt-2">{tx('جولات تفوّق فيها', 'gameweeks won')}</span>
     </div>
   );
@@ -53,7 +54,7 @@ export default function Compare() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx('المواجهات المباشرة', 'Head to head')}</h1>
+        <PageTitle>{tx('المواجهات المباشرة', 'Head to head')}</PageTitle>
         <p className="text-mute mt-1">{tx('كل جولة مباراة: من يجمع نقاطاً أكثر يفوز بها.', 'Every gameweek is a match: whoever scores more wins it.')}</p>
       </div>
 

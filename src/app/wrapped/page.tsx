@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { SEASON_WEEKS, WEEKS, managers, weeksAr, weeksEn } from '@/utils/league';
 
@@ -10,7 +11,7 @@ export default function WrappedHome() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx('شريط الموسم', 'Season wrapped')}</h1>
+        <PageTitle>{tx('شريط الموسم', 'Season wrapped')}</PageTitle>
         <p className="text-mute mt-1">
           {WEEKS >= SEASON_WEEKS
             ? tx('الموسم كله في دقيقة. اختر اللاعب.', 'The whole season in a minute. Pick a manager.')

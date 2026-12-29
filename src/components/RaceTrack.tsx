@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useLive } from '@/contexts/LiveContext';
+import { Score } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { WEEKS, managers } from '@/utils/league';
 
@@ -43,8 +44,8 @@ export default function RaceTrack() {
   const lanes = (table ? table.map((r) => r.m) : managers).map((m) => {
     const live = now?.find((r) => r.m === m);
     return live
-      ? { m, total: live.total, gap: live.gap, rank: live.rank }
-      : { m, total: m.cum[week - 1], gap: leaderAt(week) - m.cum[week - 1], rank: m.ranks[week - 1] };
+      ? { m, total: live.total, before: m.total, gap: live.gap, rank: live.rank }
+      : { m, total: m.cum[week - 1], before: m.cum[week - 2] ?? 0, gap: leaderAt(week) - m.cum[week - 1], rank: m.ranks[week - 1] };
   });
 
   return (
@@ -76,7 +77,7 @@ export default function RaceTrack() {
       </div>
 
       <div className="border-t border-line">
-        {lanes.map(({ m, total, gap, rank }) => {
+        {lanes.map(({ m, total, before, gap, rank }) => {
           return (
             <Link
               key={m.player.id}
@@ -105,7 +106,7 @@ export default function RaceTrack() {
                 style={{ background: 'conic-gradient(rgb(var(--ink)) 25%, rgb(var(--ground)) 0 50%, rgb(var(--ink)) 0 75%, rgb(var(--ground)) 0) 0 0 / 8px 8px' }}
               />
               <span className="w-14 sm:w-20 shrink-0 flex flex-col items-center justify-center leading-none">
-                <span className="num text-xl sm:text-2xl">{total}</span>
+                <span className="num text-xl sm:text-2xl"><Score value={total} from={before} /></span>
                 {gap > 0 && <span className="num text-sm text-mute">-{gap}</span>}
               </span>
             </Link>

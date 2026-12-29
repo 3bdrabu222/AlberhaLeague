@@ -1,12 +1,16 @@
 'use client';
 
+import { ReactNode } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useLive } from '@/contexts/LiveContext';
 import LiveBar from '@/components/LiveBar';
 import { ChipTag } from '@/components/Bits';
+import { PageTitle, Score } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import Predict from '@/components/Predict';
+import StarBorder from '@/components/reactbits/StarBorder';
+import { useTheme } from '@/contexts/ThemeContext';
 import RaceTrack from '@/components/RaceTrack';
 import Recap from '@/components/Recap';
 import {
@@ -14,6 +18,17 @@ import {
   odds, pct, pointsAr, pointsEn, weekAvg, weeksAr, weeksEn, winnersOf,
 } from '@/utils/league';
 import { issue } from '@/utils/paper';
+
+/** The gameweek winner's tile gets a light running around its edge. */
+function Tile({ star, children }: { star: boolean; children: ReactNode }) {
+  const { theme } = useTheme();
+  if (!star) return <div className="card flex items-center gap-4 !p-4">{children}</div>;
+  return (
+    <StarBorder as="div" data-reveal className="flex items-center gap-4 p-4" color={theme === 'light' ? '#925E04' : '#FFC83D'} duration={6} theme={theme} sparkle backgroundColor="rgb(var(--panel))" textColor="rgb(var(--ink))" borderColor="rgb(var(--line))">
+      {children}
+    </StarBorder>
+  );
+}
 
 export default function Home() {
   const { tx, translatePlayerName } = useLanguage();
@@ -38,25 +53,25 @@ export default function Home() {
     return [
       { label: over ? tx('الأعلى في الجولة', 'Best this gameweek') : tx('الأعلى في الجولة حتى الآن', 'Best this gameweek so far'), ids: pick(best), value: best, tone: 'text-lime' },
       { label: over ? tx('الأقل في الجولة', 'Lowest this gameweek') : tx('الأقل في الجولة حتى الآن', 'Lowest this gameweek so far'), ids: pick(worst), value: worst, tone: 'text-down' },
-      ...(up.move > 0 ? [{ label: tx('أكبر صعود الآن', 'Biggest climb right now'), ids: [up.m.player.id], value: `+${up.move}`, tone: 'text-up' }] : []),
+      ...(up.move > 0 ? [{ label: tx('أكبر صعود الآن', 'Biggest climb right now'), ids: [up.m.player.id], value: up.move, plus: true, tone: 'text-up' }] : []),
     ];
   };
-  const facts = table ? liveFacts() : [
+  const facts: { label: string; ids: number[]; value: number; plus?: boolean; tone: string }[] = table ? liveFacts() : [
     { label: tx('بطل الجولة', 'Gameweek winner'), ids: winners.map((e) => e.id), value: winners[0].net, tone: 'text-lime' },
     { label: tx('الملعقة الخشبية', 'Wooden spoon'), ids: losers.map((e) => e.id), value: losers[0].net, tone: 'text-down' },
     ...(movement(climber) > 0
-      ? [{ label: tx('أكبر صعود', 'Biggest climb'), ids: [climber.player.id], value: `+${movement(climber)}`, tone: 'text-up' }]
+      ? [{ label: tx('أكبر صعود', 'Biggest climb'), ids: [climber.player.id], value: movement(climber), plus: true, tone: 'text-up' }]
       : []),
   ];
 
   return (
     <div className="space-y-6 sm:space-y-8">
       <div>
-        <h1 className="title-page">
+        <PageTitle>
           {lead > 0
             ? tx(`${name(first.m.player.id)} في الصدارة${table ? ' الآن' : ''} بفارق ${pointsAr(lead)}`, `${name(first.m.player.id)} leads by ${pointsEn(lead)}${table ? ' right now' : ''}`)
             : tx('الصدارة بالتساوي!', 'Level at the top!')}
-        </h1>
+        </PageTitle>
         <p className="text-mute mt-1">
           {left > 0
             ? tx(`انتهت الجولة ${WEEKS}، وباقي ${weeksAr(left)} على خط النهاية`, `Gameweek ${WEEKS} is done, ${weeksEn(left)} to the finish line`)
@@ -76,26 +91,26 @@ export default function Home() {
       <RaceTrack />
 
       <section className="grid sm:grid-cols-3 gap-3 sm:gap-4">
-        {facts.map((f) => (
-          <div key={f.label} className="card flex items-center gap-4 !p-4">
+        {facts.map((f, i) => (
+          <Tile key={f.label} star={i === 0}>
             <PlayerAvatar player={getManager(f.ids[0])!.player} size="md" />
             <div className="flex-1 min-w-0">
               <div className="text-sm text-mute">{f.label}</div>
               <div className="font-bold">{f.ids.map(name).join(tx(' و', ' & '))}</div>
             </div>
-            <span className={`num text-5xl ${f.tone}`}>{f.value}</span>
-          </div>
+            <span className={`num text-5xl ${f.tone}`}><Score value={f.value} plus={f.plus} /></span>
+          </Tile>
         ))}
       </section>
 
       <nav aria-label={tx('صفحات الموسم', 'Season extras')} className="grid sm:grid-cols-2 gap-3 sm:gap-4">
-        <Link href="/paper" className="rounded-xl bg-[#F8DFD2] text-[#1E1210] p-4 sm:p-6 hover:opacity-90 transition-opacity">
+        <Link data-reveal href="/paper" className="rounded-xl bg-[#F8DFD2] text-[#1E1210] p-4 sm:p-6 hover:opacity-90 transition-opacity">
           <span className="block text-sm font-bold text-[#A61E17]">{tx(`جريدة الدوري، العدد ${WEEKS}`, `The League Times, issue ${WEEKS}`)}</span>
           <span className="block font-display text-3xl sm:text-4xl leading-tight">{tx(...issue().lead.headline)}</span>
           <span className="block mt-1 text-sm font-semibold underline underline-offset-4">{tx('اقرأ العدد', 'Read the issue')}</span>
         </Link>
         {left > 0 && (
-          <Link href="/news" className="rounded-xl bg-[#A61E17] text-white p-4 sm:p-6 hover:opacity-90 transition-opacity">
+          <Link data-reveal href="/news" className="rounded-xl bg-[#A61E17] text-white p-4 sm:p-6 hover:opacity-90 transition-opacity">
             <span className="block text-sm font-bold">📢 {tx('أخبار حصرية', 'Exclusive news')}</span>
             <span className="block font-display text-3xl sm:text-4xl leading-tight">{tx(`من سيغيب عن الجولة ${WEEKS + 1}؟`, `Who misses gameweek ${WEEKS + 1}?`)}</span>
             <span className="block mt-1 text-sm font-semibold underline underline-offset-4">{tx('شاهد الأخبار', 'See the news')}</span>
@@ -130,7 +145,7 @@ export default function Home() {
                 <PlayerAvatar player={m.player} size="xs" />
                 <span className="w-24 sm:w-32 text-sm font-semibold">{name(m.player.id)}</span>
                 <span className="flex-1 h-3 rounded-full bg-raise overflow-hidden">
-                  <span className="block h-full rounded-full bg-lime" style={{ width: `${odds[m.player.id].title}%` }} />
+                  <span data-bar className="block h-full rounded-full bg-lime" style={{ width: `${odds[m.player.id].title}%` }} />
                 </span>
                 <span className="num text-xl w-12 text-end">{pct(odds[m.player.id].title)}</span>
               </li>

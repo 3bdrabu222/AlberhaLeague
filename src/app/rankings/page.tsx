@@ -5,6 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useLive } from '@/contexts/LiveContext';
 import LiveBar from '@/components/LiveBar';
 import { Move } from '@/components/Bits';
+import { PageTitle, Score } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import PastSeasons from '@/components/PastSeasons';
 import PositionChart from '@/components/PositionChart';
@@ -22,7 +23,7 @@ export default function Rankings() {
 
   return (
     <div className="space-y-6">
-      <h1 className="title-page">{table ? tx('الترتيب الآن', 'Table right now') : tx(`الترتيب بعد الجولة ${WEEKS}`, `Table after gameweek ${WEEKS}`)}</h1>
+      <PageTitle>{table ? tx('الترتيب الآن', 'Table right now') : tx(`الترتيب بعد الجولة ${WEEKS}`, `Table after gameweek ${WEEKS}`)}</PageTitle>
 
       <LiveBar />
 
@@ -66,7 +67,7 @@ export default function Rankings() {
                   </td>
                   <td className="text-center px-2"><span className="num text-xl">{points === undefined ? '–' : points + cost}</span>{cost > 0 && <span className="block text-xs text-down whitespace-nowrap">{tx(`خصم ${cost}`, `hit -${cost}`)}</span>}</td>
                   <td className="text-center px-2 hidden sm:table-cell"><span className="num text-xl text-mute">{gap ? `-${gap}` : '–'}</span></td>
-                  <td className="text-center px-2"><span className="num text-3xl text-lime">{total}</span></td>
+                  <td className="text-center px-2"><span className="num text-3xl text-lime"><Score value={total} from={total - (points ?? 0)} /></span></td>
                 </tr>
               );
             })}

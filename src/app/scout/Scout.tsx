@@ -2,6 +2,7 @@
 
 import { ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { PageTitle } from '@/components/Effects';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Shirt } from '@/components/SquadView';
 import { managers, weeksAr, weeksEn } from '@/utils/league';
@@ -91,7 +92,7 @@ export default function Scout({ local }: { local: boolean }) {
       {local
         ? <Link href="/admin" className="btn-quiet float-end">{tx('الأدمن', 'Admin')}</Link>
         : <button onClick={leave} className="btn-quiet float-end">{tx('خروج', 'Sign out')}</button>}
-      <h1 className="title-page">{tx('مستشاري', 'My scout')}</h1>
+      <PageTitle>{tx('مستشاري', 'My scout')}</PageTitle>
       <p className="text-mute mt-1">{tx('خاصة بك ولا يراها أصحابك.', 'Private to you.')}</p>
     </div>
   );

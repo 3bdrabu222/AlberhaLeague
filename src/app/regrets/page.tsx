@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { KINDS, Regret, RegretKind, regrets, tellRegret } from '@/utils/regrets';
 import { WEEKS, getManager, managers, pointsAr, pointsEn } from '@/utils/league';
@@ -67,7 +68,7 @@ export default function Regrets() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx('متحف الندم', 'The regret museum')}</h1>
+        <PageTitle>{tx('متحف الندم', 'The regret museum')}</PageTitle>
         <p className="text-mute mt-1">{tx(`أغلى القرارات الخاطئة حتى الجولة ${WEEKS}. الدخول مجاني، والطقطقة إجبارية.`, `The costliest decisions up to gameweek ${WEEKS}. Entry is free, teasing is mandatory.`)}</p>
       </div>
 

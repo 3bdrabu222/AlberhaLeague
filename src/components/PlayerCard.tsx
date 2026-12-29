@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ManagerCard, Tier } from '@/utils/cards';
 import { WEEKS, getManager, league } from '@/utils/league';
+import TiltedCard from '@/components/reactbits/TiltedCard';
 import { loadPhoto, sharePicture } from '@/utils/picture';
 
 /* Drawn on a canvas so the card on the page and the picture sent to the group are the same thing. */
@@ -156,6 +157,19 @@ export default function PlayerCard({ card, share, className = '' }: Props) {
 
   return (
     <div className={className}>
+      <TiltedCard
+        className="w-full"
+        style={{ aspectRatio: `${W} / ${H}`, height: 'auto', '--tc-rim-color': 'transparent', '--tc-rim-light': 'transparent' } as CSSProperties}
+        imageWidth="100%"
+        imageHeight="100%"
+        rotateAmplitude={14}
+        scaleOnHover={1.04}
+        glare={0}
+        shadow={0}
+        showTooltip={false}
+        gyroscope={false}
+        intro={false}
+      >
       <canvas
         ref={canvas}
         width={W}
@@ -164,6 +178,7 @@ export default function PlayerCard({ card, share, className = '' }: Props) {
         aria-label={`${name}, ${tx(...TIER[card.tier])}, ${card.overall}. ${card.skills.map((s) => `${tx(...s.name)} ${s.rating}`).join(', ')}`}
         className={`block w-full h-auto transition-opacity duration-500 ${ready ? '' : 'opacity-0'}`}
       />
+      </TiltedCard>
       {share && <button onClick={send} disabled={!ready} className="btn-lime w-full mt-4">{tx('شارك البطاقة كصورة', 'Share as a picture')}</button>}
     </div>
   );

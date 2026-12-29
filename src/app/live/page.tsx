@@ -5,6 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { LIVE_CHIP, LivePlayer, LiveTeam, useLive } from '@/contexts/LiveContext';
 import { ChipTag, Move } from '@/components/Bits';
 import { useLiveStatus } from '@/components/LiveBar';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { PitchView } from '@/components/SquadView';
 import { managers } from '@/utils/league';
@@ -27,7 +28,7 @@ export default function LivePage() {
   if (!data?.week) {
     return (
       <div className="space-y-6">
-        <h1 className="title-page">{tx('مباشر', 'Live')}</h1>
+        <PageTitle>{tx('مباشر', 'Live')}</PageTitle>
         <div className="card text-center py-12" role="status">
           {data ? deadline ?? <p>{tx('لا توجد جولة حالياً.', 'No gameweek right now.')}</p> : failed ? (
             <>
@@ -56,7 +57,7 @@ export default function LivePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx(`الجولة ${data.week}`, `Gameweek ${data.week}`)}</h1>
+        <PageTitle>{tx(`الجولة ${data.week}`, `Gameweek ${data.week}`)}</PageTitle>
         <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className={`inline-flex items-center gap-2 font-bold ${playing ? 'text-down' : 'text-mute'}`}>
             {playing && <span className="w-2.5 h-2.5 rounded-full bg-down animate-pulse" aria-hidden />}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ChipTag, Move } from '@/components/Bits';
+import { PageTitle, Score } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import WeekSquads from '@/components/WeekSquads';
 import LiveBar from '@/components/LiveBar';
@@ -19,7 +20,7 @@ export default function Weekly() {
 
   return (
     <div className="space-y-6">
-      <h1 className="title-page">{tx(`نتائج الجولة ${week}`, `Gameweek ${week} results`)}</h1>
+      <PageTitle>{tx(`نتائج الجولة ${week}`, `Gameweek ${week} results`)}</PageTitle>
 
       <LiveBar note={tx('تظهر نتيجتها هنا بعد اعتمادها.', 'Results appear here once final.')} />
 
@@ -56,11 +57,11 @@ export default function Weekly() {
                       )}
                     </div>
                     <div className="h-2 rounded-full bg-raise overflow-hidden">
-                      <div className={`h-full rounded-full transition-[width] duration-500 ${e.gross >= avg ? 'bg-lime' : 'bg-mute'}`} style={{ width: `${Math.max(0, (e.gross / top) * 100)}%` }} />
+                      <div data-bar className={`h-full rounded-full transition-[width] duration-500 ${e.gross >= avg ? 'bg-lime' : 'bg-mute'}`} style={{ width: `${Math.max(0, (e.gross / top) * 100)}%` }} />
                     </div>
                   </div>
                   <span className="w-8 text-center">{week > 1 && <Move by={movement(m, week)} />}</span>
-                  <span className="num text-3xl w-12 text-end">{e.gross}</span>
+                  <span className="num text-3xl w-12 text-end"><Score value={e.gross} /></span>
                 </li>
               );
             })}

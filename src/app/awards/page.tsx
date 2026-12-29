@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import PlayerCard from '@/components/PlayerCard';
 import { Award, awards } from '@/utils/awards';
@@ -37,7 +38,7 @@ export default function Awards() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="title-page">{tx('ألقاب الموسم', 'Season awards')}</h1>
+        <PageTitle>{tx('ألقاب الموسم', 'Season awards')}</PageTitle>
         <p className="text-mute mt-1">{tx(`محسوبة حتى الجولة ${WEEKS}، وتنتقل من لاعب لآخر مع كل جولة جديدة.`, `Counted to gameweek ${WEEKS}. They change hands with every new gameweek.`)}</p>
       </div>
 

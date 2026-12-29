@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import ShinyText from '@/components/reactbits/ShinyText';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useLive } from '@/contexts/LiveContext';
@@ -39,8 +40,8 @@ export default function Header() {
     <>
       <header className="sticky top-0 z-40 bg-ground/95 backdrop-blur border-b border-line">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="font-display text-2xl truncate min-w-0">
-            {firstWords} <span className="text-lime">{lastWord}</span>
+          <Link href="/" dir="ltr" className="font-display text-2xl truncate min-w-0">
+            {firstWords} <ShinyText text={lastWord} color={theme === 'light' ? '#157038' : '#C8FF3D'} shineColor={theme === 'light' ? '#6FCB92' : '#FFFFFF'} speed={1.6} delay={7} />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">

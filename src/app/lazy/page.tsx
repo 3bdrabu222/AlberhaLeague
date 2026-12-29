@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { PitchView } from '@/components/SquadView';
 import { WEEKS, countAr, getManager, managers, pointsAr, pointsEn, weeksAr, weeksEn } from '@/utils/league';
@@ -69,7 +70,7 @@ export default function LazyTwin() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx('نسختك الكسولة', 'Your lazy twin')}</h1>
+        <PageTitle>{tx('نسختك الكسولة', 'Your lazy twin')}</PageTitle>
         <p className="text-mute mt-1">{tx('ماذا لو نمت بعد جولة معينة ولم تستيقظ حتى اليوم؟ بلا انتقالات، وبلا خواص، والكابتن نفسه كل جولة.', 'What if you had fallen asleep after a gameweek and never woken up? No transfers, no chips, the same captain every week.')}</p>
       </div>
 

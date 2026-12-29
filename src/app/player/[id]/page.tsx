@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ChipTag, Move } from '@/components/Bits';
+import { PageTitle, Score } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import PlayerCard from '@/components/PlayerCard';
 import PositionChart from '@/components/PositionChart';
@@ -74,14 +75,14 @@ export default function PlayerProfile() {
       <section className="flex flex-wrap items-center gap-5">
         <PlayerAvatar player={m.player} size="xl" className={m.gap === 0 ? '!border-lime' : ''} />
         <div className="flex-1 min-w-[10rem]">
-          <h1 className="title-page">{name}</h1>
+          <PageTitle>{name}</PageTitle>
           <p className="text-mute">{m.player.teamName && translateTeamName(m.player.teamName)}</p>
         </div>
         <div className="flex gap-8">
-          <div><div className="text-sm text-mute">{tx('المركز', 'Position')}</div><span className="num text-6xl leading-none">{m.ranks[WEEKS - 1]}</span></div>
+          <div><div className="text-sm text-mute">{tx('المركز', 'Position')}</div><span className="num text-6xl leading-none"><Score value={m.ranks[WEEKS - 1]} from={managers.length} /></span></div>
           <div>
             <div className="text-sm text-mute">{tx('النقاط', 'Points')}</div>
-            <span className="num text-6xl leading-none text-lime">{m.total}</span>
+            <span className="num text-6xl leading-none text-lime"><Score value={m.total} /></span>
             {m.gap > 0 && <div className="text-sm text-mute"><span className="num">-{m.gap}</span> {tx('عن المتصدر', 'to the leader')}</div>}
           </div>
         </div>
@@ -138,7 +139,7 @@ export default function PlayerProfile() {
 
       {chase > 0 && (
         <section className="card flex items-center gap-5">
-          <span className="num text-5xl sm:text-6xl text-lime">+{chase.toFixed(1)}</span>
+          <span className="num text-5xl sm:text-6xl text-lime"><Score value={chase} decimals={1} plus /></span>
           <div>
             <h2 className="title">{tx('المطلوب للحاق بالصدارة', 'What it takes to catch up')}</h2>
             <p className="text-sm text-mute">

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useLive } from '@/contexts/LiveContext';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { WEEKS, countAr, getManager, managers } from '@/utils/league';
 import { KINDS, NewsData, NewsKind, PlayerNews } from '@/utils/news';
@@ -80,7 +81,7 @@ export default function News() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx('أخبار حصرية', 'Exclusive news')}</h1>
+        <PageTitle>{tx('أخبار حصرية', 'Exclusive news')}</PageTitle>
         <p className="text-mute mt-1">
           {news?.week && deadline
             ? tx(`من سيغيب عن الجولة ${news.week}؟ آخر موعد للتعديل: ${deadline}.`, `Who misses gameweek ${news.week}? Deadline: ${deadline}.`)

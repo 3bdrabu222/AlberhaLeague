@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ChipTag } from '@/components/Bits';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import WhatIf from '@/components/WhatIf';
 import { squadSeason } from '@/utils/squads';
@@ -24,7 +25,7 @@ export default function Stats() {
 
   return (
     <div className="space-y-6">
-      <h1 className="title-page">{tx('الأرقام', 'The numbers')}</h1>
+      <PageTitle>{tx('الأرقام', 'The numbers')}</PageTitle>
 
       <section className="card">
         <h2 className="title">{tx('خريطة الموسم', 'Season heat map')}</h2>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PageTitle } from '@/components/Effects';
 import PlayerAvatar from '@/components/PlayerAvatar';
 import { Cup, SEED_WEEK, Side, Tie, buildCup, cup, cupWeeks, seedsNow } from '@/utils/cup';
 import { WEEKS, getManager, managers } from '@/utils/league';
@@ -65,7 +66,7 @@ export default function CupPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="title-page">{tx('كأس الدوري', 'The league cup')}</h1>
+        <PageTitle>{tx('كأس الدوري', 'The league cup')}</PageTitle>
         <p className="text-mute mt-1">{tx('خروج المغلوب. ترتيبك في الدوري لا يحميك هنا.', 'Knockout. Your league position won’t protect you here.')}</p>
       </div>
 
