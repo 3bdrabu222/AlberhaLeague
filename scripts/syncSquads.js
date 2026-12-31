@@ -7,6 +7,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { settle } = require('./settle');
 
 const API = 'https://fantasy.premierleague.com/api/';
 
@@ -27,6 +28,8 @@ async function get(url) {
     }
   }
 }
+
+const statsOf = (live) => Object.fromEntries(live.elements.map((e) => [e.id, e.stats]));
 
 /** Runs jobs a few at a time so we stay polite to the FPL servers. */
 async function pool(jobs, size = 6) {
@@ -61,7 +64,8 @@ async function syncScores(weeks, root = process.cwd(), changed = []) {
   if (jobs.length) fs.writeFileSync(file, JSON.stringify(scores));
 }
 
-async function syncSquads(root = process.cwd()) {
+/** `over`: gameweeks whose matches are over but are not official yet, to be added up here (see settle.js). */
+async function syncSquads(root = process.cwd(), over = []) {
   const file = path.join(root, 'src/data/squads.json');
   const entries = JSON.parse(fs.readFileSync(path.join(root, 'src/data/fplTeams.json'), 'utf8'));
   const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { players: {}, weeks: {} };
@@ -70,21 +74,23 @@ async function syncSquads(root = process.cwd()) {
   if (!boot) throw new Error('FPL data is unavailable');
   const club = Object.fromEntries(boot.teams.map((t) => [t.id, t.short_name]));
   const info = Object.fromEntries(boot.elements.map((e) => [e.id, e]));
+  const posOf = Object.fromEntries(boot.elements.map((e) => [e.id, e.element_type]));
   const weeks = { ...old.weeks };
   const todo = boot.events.filter(
-    (e) => (e.finished || e.is_current) && !(weeks[e.id] && weeks[e.id].final)
+    (e) => (e.finished || e.is_current || over.includes(e.id)) && !(weeks[e.id] && weeks[e.id].final)
   );
 
   await pool(todo.flatMap((event) => {
     const week = { final: Boolean(event.finished && event.data_checked), teams: {} };
     // Saved before it was official (see autoWeek.js), and still not official.
-    if (weeks[event.id]?.early && !week.final) week.early = true;
+    if ((weeks[event.id]?.early || over.includes(event.id)) && !week.final) week.early = true;
     weeks[event.id] = week;
     const live = get(`event/${event.id}/live/`);
     live.catch(() => {}); // reported by the jobs awaiting it
     return Object.entries(entries).map(([managerId, entryId]) => async () => {
-      const [data, scores] = await Promise.all([get(`entry/${entryId}/event/${event.id}/picks/`), live]);
-      if (!data || !scores) return;
+      const [answer, scores] = await Promise.all([get(`entry/${entryId}/event/${event.id}/picks/`), live]);
+      if (!answer || !scores) return;
+      const data = over.includes(event.id) && !week.final ? settle(answer, statsOf(scores), posOf) : answer;
       const points = Object.fromEntries(scores.elements.map((e) => [e.id, e.stats.total_points]));
       week.teams[managerId] = {
         // [player, multiplier, 1 = captain / 2 = vice, points before multiplier]
@@ -126,16 +132,22 @@ async function syncSquads(root = process.cwd()) {
 
 const CHIP = { wildcard: 'Wildcard', bboost: 'Bench Boost', freehit: 'Free Hit', '3xc': 'Triple Captain' };
 
-/** Points, chip and transfer hit of every manager for one gameweek, for the admin form. */
-async function fetchWeek(week, root = process.cwd()) {
+/** Points, chip and transfer hit of every manager for one gameweek, for the admin form.
+ * `over`: its matches are over, so add it up here if it is not official yet (see settle.js). */
+async function fetchWeek(week, root = process.cwd(), over = false) {
   const entries = JSON.parse(fs.readFileSync(path.join(root, 'src/data/fplTeams.json'), 'utf8'));
   const boot = await get('bootstrap-static/');
   const event = boot && boot.events.find((e) => e.id === week);
   if (!event) throw new Error(`Gameweek ${week} does not exist`);
-  if (!event.finished && !event.is_current) return { status: 'upcoming', deadline: event.deadline_time, rows: [] };
+  if (!event.finished && !event.is_current && !over) return { status: 'upcoming', deadline: event.deadline_time, rows: [] };
 
+  const final = event.finished && event.data_checked;
+  const live = over && !final ? await get(`event/${week}/live/`) : null;
+  if (over && !final && !live) throw new Error(`No player points for gameweek ${week}`);
+  const posOf = Object.fromEntries(boot.elements.map((e) => [e.id, e.element_type]));
   const rows = await Promise.all(Object.entries(entries).map(async ([id, entry]) => {
-    const data = await get(`entry/${entry}/event/${week}/picks/`);
+    const answer = await get(`entry/${entry}/event/${week}/picks/`);
+    const data = answer && live ? settle(answer, statsOf(live), posOf) : answer;
     return data && {
       playerId: Number(id),
       points: data.entry_history.points,
@@ -143,7 +155,7 @@ async function fetchWeek(week, root = process.cwd()) {
       property: CHIP[data.active_chip] || 'None',
     };
   }));
-  return { status: event.finished && event.data_checked ? 'final' : 'live', linked: Object.keys(entries).map(Number), rows: rows.filter(Boolean) };
+  return { status: final ? 'final' : 'live', linked: Object.keys(entries).map(Number), rows: rows.filter(Boolean) };
 }
 
 module.exports = { syncScores, get, syncSquads, fetchWeek };
