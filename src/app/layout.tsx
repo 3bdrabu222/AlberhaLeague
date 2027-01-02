@@ -14,11 +14,19 @@ const body = IBM_Plex_Sans_Arabic({ subsets: ['arabic', 'latin'], weight: ['400'
 const display = Lalezar({ subsets: ['arabic', 'latin'], weight: '400', variable: '--font-display' });
 const score = Barlow_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-score' });
 
+const description = 'سباق الفانتزي بين الأصحاب: الترتيب والألقاب والمواجهات جولة بجولة';
+const url = 'https://alberha-league.vercel.app';
+// Shown with shared links. WhatsApp remembers a picture by its address, so raise the number when it changes (design/share.html).
+const share = { url: '/share.jpg?v=1', width: 1200, height: 630, type: 'image/jpeg', alt: league.name };
+
 export const metadata: Metadata = {
+  metadataBase: new URL(url),
   title: league.name,
-  description: 'سباق الفانتزي بين الأصحاب: الترتيب والألقاب والمواجهات جولة بجولة',
+  description,
   manifest: '/manifest.json',
   appleWebApp: { capable: true, statusBarStyle: 'black', title: league.name },
+  openGraph: { type: 'website', siteName: league.name, title: league.name, description, locale: 'ar_SA', images: [share] },
+  twitter: { card: 'summary_large_image', title: league.name, description, images: [share] },
 };
 
 export const viewport: Viewport = {
